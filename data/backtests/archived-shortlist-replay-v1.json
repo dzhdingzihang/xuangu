@@ -1,5 +1,5 @@
 {
-  "artifact_sha256": "38fb07142df361fb5161c0254cfc17c40838ff9ba406849a459282a142ac1566",
+  "artifact_sha256": "ead9478ff64e4818ec0b00a5a6dcc53aa76ebd294d67fc83bbbdc6a6081b277c",
   "authorizes_production": false,
   "cohort_count": 354,
   "cohort_ids": [
@@ -157284,7 +157284,7 @@
       "universe_scope": "ARCHIVED_SHORTLIST_ONLY"
     }
   ],
-  "evaluated_at": "2026-11-27T15:30:05+00:00",
+  "evaluated_at": "2026-11-28T14:28:10+00:00",
   "evidence_class": "RETROSPECTIVE",
   "full_point_in_time_universe": false,
   "included_in_executable_performance": false,
@@ -493691,6 +493691,11 @@
       "archived_score": 177.36,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -493699,38 +493704,103 @@
       "candidate_sha256": "b132757c8cfea2991aca2c2da57ecf31e88bb67d19d65d90f7d7cf8c34fb43da",
       "code": "CHA",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 11.68237581,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 10.72000027,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": -0.08237841,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.14315372,
       "name": "霸王茶姬",
+      "net_excess_return": -0.04060594,
+      "net_total_return": -0.08387841,
       "outcome_id": "archiveout_21b8fa1d79a5b2dd0f7f079a",
-      "outcome_sha256": "5babadae1148ac283c4cd8d134ada35c63192fc41e8f3de30f4e150069ac3723",
+      "outcome_sha256": "00e4b39a00f36bc99e2f471b64cf7fa4f066ffa94ad71a66ccb7d08f778fe91b",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 11.68237581,
+        "evidence_sha256": "cdb73b9a18f69988c28e9408d76484b8c39d9bbbd26154065337be9eef309025",
+        "exit_close": 10.72000027,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 11.35029633
+          },
+          {
+            "date": "2026-11-16",
+            "low": 11.75049477
+          },
+          {
+            "date": "2026-11-17",
+            "low": 11.53762339
+          },
+          {
+            "date": "2026-11-18",
+            "low": 11.52910867
+          },
+          {
+            "date": "2026-11-19",
+            "low": 11.42778156
+          },
+          {
+            "date": "2026-11-20",
+            "low": 11.11188156
+          },
+          {
+            "date": "2026-11-23",
+            "low": 11.05000019
+          },
+          {
+            "date": "2026-11-24",
+            "low": 10.60999966
+          },
+          {
+            "date": "2026-11-25",
+            "low": 10.01000023
+          },
+          {
+            "date": "2026-11-27",
+            "low": 10.64999962
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "cdb73b9a18f69988c28e9408d76484b8c39d9bbbd26154065337be9eef309025",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 1,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -493743,6 +493813,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -493751,38 +493826,103 @@
       "candidate_sha256": "e5a76e2770e49d34b378b0a60d9aa2895ca4d588a8502cf6d171d01da736d7f7",
       "code": "PG",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 168.97000122,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 172.86000061,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": 0.02302183,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.01230989,
       "name": "宝洁",
+      "net_excess_return": 0.0647943,
+      "net_total_return": 0.02152183,
       "outcome_id": "archiveout_e5d7ba46af2ef2832bf1007b",
-      "outcome_sha256": "24ed7e93f09e3dc2c9f634d619d6f913aebd111edf921a1206ed7342922886f9",
+      "outcome_sha256": "f2a58ce49450fba41c541b90e3ecb7eb9de9bd160739e857bb22dbb33710dfa4",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 168.97000122,
+        "evidence_sha256": "272ca02806a67a35769f59b1d3692446dbb0729879ded3ab1b0a603db0a4a696",
+        "exit_close": 172.86000061,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 167.19999695
+          },
+          {
+            "date": "2026-11-16",
+            "low": 171.92999268
+          },
+          {
+            "date": "2026-11-17",
+            "low": 171.24000549
+          },
+          {
+            "date": "2026-11-18",
+            "low": 169.41999817
+          },
+          {
+            "date": "2026-11-19",
+            "low": 166.88999939
+          },
+          {
+            "date": "2026-11-20",
+            "low": 169.05000305
+          },
+          {
+            "date": "2026-11-23",
+            "low": 167.49000549
+          },
+          {
+            "date": "2026-11-24",
+            "low": 169.83000183
+          },
+          {
+            "date": "2026-11-25",
+            "low": 172.53999329
+          },
+          {
+            "date": "2026-11-27",
+            "low": 171.3999939
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "272ca02806a67a35769f59b1d3692446dbb0729879ded3ab1b0a603db0a4a696",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 2,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -493795,6 +493935,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -493803,38 +493948,103 @@
       "candidate_sha256": "cc35a44d5484800316888d1aa690e6f69a02ca56ee78c6ee6c29a8bb575e84d1",
       "code": "V",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 423.67001343,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 429.55999756,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": 0.01390229,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.05412237,
       "name": "维萨",
+      "net_excess_return": 0.05567476,
+      "net_total_return": 0.01240229,
       "outcome_id": "archiveout_2d82008affd39c426c270759",
-      "outcome_sha256": "e9b343b27da6393c96d6479d5e6c8ad1d9411ed716fa88a08b3958ca1c80be26",
+      "outcome_sha256": "8dd00e9f0a61a86b60062b288bd1a913963562a26f7aa83230b10fc6f871e2fb",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 423.67001343,
+        "evidence_sha256": "5ada304175b62a58f90600a778be61011f3421b6403ddd4c143f4e06878b735f",
+        "exit_close": 429.55999756,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 422.58999634
+          },
+          {
+            "date": "2026-11-16",
+            "low": 425.20001221
+          },
+          {
+            "date": "2026-11-17",
+            "low": 416.41000366
+          },
+          {
+            "date": "2026-11-18",
+            "low": 411.82998657
+          },
+          {
+            "date": "2026-11-19",
+            "low": 400.73999023
+          },
+          {
+            "date": "2026-11-20",
+            "low": 401.19000244
+          },
+          {
+            "date": "2026-11-23",
+            "low": 404.01000977
+          },
+          {
+            "date": "2026-11-24",
+            "low": 407.3999939
+          },
+          {
+            "date": "2026-11-25",
+            "low": 413.47000122
+          },
+          {
+            "date": "2026-11-27",
+            "low": 423.01998901
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "5ada304175b62a58f90600a778be61011f3421b6403ddd4c143f4e06878b735f",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 3,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -493847,6 +494057,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -493855,38 +494070,103 @@
       "candidate_sha256": "fcbc527ed714771acab2fb6c7ccab7f916304575d2e65cbb11d1447d18870403",
       "code": "MA",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 655.90002441,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 666.96002197,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": 0.01686232,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.04846781,
       "name": "万事达",
+      "net_excess_return": 0.05863479,
+      "net_total_return": 0.01536232,
       "outcome_id": "archiveout_dd54e5fef46067eadd6ed4e4",
-      "outcome_sha256": "2b52b9fa89fcf738ff30ffc4a61867ed46003ac445f6e78f23fbfa0e955604ba",
+      "outcome_sha256": "cf937a3bc571654deb60ac8629514d2d5c35bc35f024cc20f419e611883dfaf8",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 655.90002441,
+        "evidence_sha256": "722fb0a9422f63b327557cccd46f2a6c69f5fa6ba87ce015277249b4b64b92e3",
+        "exit_close": 666.96002197,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 655.0
+          },
+          {
+            "date": "2026-11-16",
+            "low": 659.47998047
+          },
+          {
+            "date": "2026-11-17",
+            "low": 644.88000488
+          },
+          {
+            "date": "2026-11-18",
+            "low": 636.39001465
+          },
+          {
+            "date": "2026-11-19",
+            "low": 625.08001709
+          },
+          {
+            "date": "2026-11-20",
+            "low": 624.10998535
+          },
+          {
+            "date": "2026-11-23",
+            "low": 629.0
+          },
+          {
+            "date": "2026-11-24",
+            "low": 632.04998779
+          },
+          {
+            "date": "2026-11-25",
+            "low": 639.19000244
+          },
+          {
+            "date": "2026-11-27",
+            "low": 660.0
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "722fb0a9422f63b327557cccd46f2a6c69f5fa6ba87ce015277249b4b64b92e3",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 4,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -493899,6 +494179,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -493907,38 +494192,103 @@
       "candidate_sha256": "b1b4988b08ce9fa7aca29f086f285c750fa1985d6f274aa4c386719a2b161f34",
       "code": "HD",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 344.0,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 362.1499939,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": 0.05276161,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.03979652,
       "name": "家得宝公司",
+      "net_excess_return": 0.09453408,
+      "net_total_return": 0.05126161,
       "outcome_id": "archiveout_45f621ceec2f8e33d6bc55ac",
-      "outcome_sha256": "1a5a4b1f8c28f139599d5dfb5deabab5287bfcf1465633f0f73d1527ccdbe3fc",
+      "outcome_sha256": "7261704cae7e7a8d9d8bab886b78dacee50cf074ef1927dfd2877e7fafdac057",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 344.0,
+        "evidence_sha256": "6171ad411080869f8a5900d765f7a3593f62b8a0f13d0c22fc6130fa08bbebcd",
+        "exit_close": 362.1499939,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 343.26000977
+          },
+          {
+            "date": "2026-11-16",
+            "low": 346.13000488
+          },
+          {
+            "date": "2026-11-17",
+            "low": 334.44000244
+          },
+          {
+            "date": "2026-11-18",
+            "low": 330.30999756
+          },
+          {
+            "date": "2026-11-19",
+            "low": 332.33999634
+          },
+          {
+            "date": "2026-11-20",
+            "low": 338.10998535
+          },
+          {
+            "date": "2026-11-23",
+            "low": 339.25
+          },
+          {
+            "date": "2026-11-24",
+            "low": 343.20001221
+          },
+          {
+            "date": "2026-11-25",
+            "low": 350.70001221
+          },
+          {
+            "date": "2026-11-27",
+            "low": 358.1000061
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "6171ad411080869f8a5900d765f7a3593f62b8a0f13d0c22fc6130fa08bbebcd",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 5,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -493951,6 +494301,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -493959,38 +494314,103 @@
       "candidate_sha256": "b91b076322e74568b4fdc72e8ec8dc2b306fb7ec3e6325dec54fbb4232fe1a5a",
       "code": "CP",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 95.0,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 93.94000244,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": -0.01115787,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.06105266,
       "name": "加拿大太平洋铁路",
+      "net_excess_return": 0.0306146,
+      "net_total_return": -0.01265787,
       "outcome_id": "archiveout_8822752a0561cfe0cd969413",
-      "outcome_sha256": "44dfb12e46e84c782e6e5e55b89dedda49b1f23fc888a241e6ee3c2ff8f042a7",
+      "outcome_sha256": "746c70164fbdb4688a671ce2473f645cd6e9a80d705c05c9617f021491a895b0",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 95.0,
+        "evidence_sha256": "ff2681e31ea65a9047f9a6e2cf26a71d81fae760c28b74626902ae155a7e9b43",
+        "exit_close": 93.94000244,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 93.76000214
+          },
+          {
+            "date": "2026-11-16",
+            "low": 94.20999908
+          },
+          {
+            "date": "2026-11-17",
+            "low": 93.19999695
+          },
+          {
+            "date": "2026-11-18",
+            "low": 92.33999634
+          },
+          {
+            "date": "2026-11-19",
+            "low": 91.16999817
+          },
+          {
+            "date": "2026-11-20",
+            "low": 89.62999725
+          },
+          {
+            "date": "2026-11-23",
+            "low": 89.19999695
+          },
+          {
+            "date": "2026-11-24",
+            "low": 89.91999817
+          },
+          {
+            "date": "2026-11-25",
+            "low": 91.33000183
+          },
+          {
+            "date": "2026-11-27",
+            "low": 93.19000244
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "ff2681e31ea65a9047f9a6e2cf26a71d81fae760c28b74626902ae155a7e9b43",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 6,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -494003,6 +494423,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -494011,38 +494436,103 @@
       "candidate_sha256": "f239324876c8e57e42f222b0a4ea33aef5e526a7c0b44122498bd7107bd992b1",
       "code": "MMM",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 186.83000183,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 191.22999573,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": 0.02355079,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.05223997,
       "name": "3M公司",
+      "net_excess_return": 0.06532326,
+      "net_total_return": 0.02205079,
       "outcome_id": "archiveout_8c4ae7ffc6b88934c23df875",
-      "outcome_sha256": "75565a257eceeb0cba54e191948ba195a3729502840b80604e7a4259251f3466",
+      "outcome_sha256": "0a2d1f298f9929e08b462ded9f5b7feafed1fa0476982ddeab0c6c0d93212ce7",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 186.83000183,
+        "evidence_sha256": "2f3fd0d8b3c408c1a408c621b7bca7523ec4a827cd823c171beae6bcdbd4bc14",
+        "exit_close": 191.22999573,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 183.3500061
+          },
+          {
+            "date": "2026-11-16",
+            "low": 181.44999695
+          },
+          {
+            "date": "2026-11-17",
+            "low": 179.88000488
+          },
+          {
+            "date": "2026-11-18",
+            "low": 178.1000061
+          },
+          {
+            "date": "2026-11-19",
+            "low": 177.07000732
+          },
+          {
+            "date": "2026-11-20",
+            "low": 177.72000122
+          },
+          {
+            "date": "2026-11-23",
+            "low": 180.3500061
+          },
+          {
+            "date": "2026-11-24",
+            "low": 183.42999268
+          },
+          {
+            "date": "2026-11-25",
+            "low": 182.0
+          },
+          {
+            "date": "2026-11-27",
+            "low": 190.21000671
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "2f3fd0d8b3c408c1a408c621b7bca7523ec4a827cd823c171beae6bcdbd4bc14",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 7,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -494055,6 +494545,11 @@
       "archived_score": 171.34,
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 760.07000732,
+      "benchmark_exit_close": 728.32000732,
+      "benchmark_gross_return": -0.04177247,
+      "benchmark_net_return": -0.04327247,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -494063,38 +494558,103 @@
       "candidate_sha256": "3dbc8c680df0c97b70edf9f7488dd3eba2959f39781f33b63b3f3dc0ad70b479",
       "code": "LIN",
       "cohort_id": "replaycohort_eccd1892453fff2707e9e84f",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_action": "NO_TRADE",
       "decision_time": "2026-11-12T16:00:34+00:00",
+      "entry_open": 526.15002441,
       "entry_policy": "first_exchange_open_after_snapshot_publication_v1",
       "entry_session_open_at": "2026-11-13T14:30:00+00:00",
       "entry_trade_date": "2026-11-13",
       "evidence_class": "RETROSPECTIVE",
+      "exit_close": 532.60998535,
       "exit_policy": "tenth_session_close_v1",
       "forecast_end_session_close_at": "2026-11-27T18:00:00+00:00",
       "forecast_end_trade_date": "2026-11-27",
       "full_point_in_time_universe": false,
       "generated_at": "2026-11-13T00:00:34+08:00",
+      "gross_total_return": 0.01227779,
       "horizon_sessions": 10,
       "included_in_executable_performance": false,
       "included_in_live_observation_performance": false,
       "included_in_shadow_research": false,
       "is_primary": false,
       "market": "us",
+      "maximum_adverse_excursion": -0.04920653,
       "name": "Linde PLC",
+      "net_excess_return": 0.05405026,
+      "net_total_return": 0.01077779,
       "outcome_id": "archiveout_c3dd5d4f6c5cd97ac1f720e7",
-      "outcome_sha256": "ed700cc2d1c29abf02a9237d678069d79dd3c2a2eef34bd15e610f348280867a",
+      "outcome_sha256": "50e7b0ec1200c25b2775df94d8573ad89d6512a3a4689ce7623bccd97ae64f44",
       "participates_in_decision": false,
+      "price_evidence": {
+        "benchmark_entry_open": 760.07000732,
+        "benchmark_exit_close": 728.32000732,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-13",
+        "entry_open": 526.15002441,
+        "evidence_sha256": "b26d2183889d42c1a01ede0d0c838c887ead4cf21eaaff1f983d4c767bc7be8b",
+        "exit_close": 532.60998535,
+        "exit_date": "2026-11-27",
+        "schema_version": "archived-shortlist-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-13",
+            "low": 521.4699707
+          },
+          {
+            "date": "2026-11-16",
+            "low": 522.35998535
+          },
+          {
+            "date": "2026-11-17",
+            "low": 514.34002686
+          },
+          {
+            "date": "2026-11-18",
+            "low": 508.0
+          },
+          {
+            "date": "2026-11-19",
+            "low": 509.32998657
+          },
+          {
+            "date": "2026-11-20",
+            "low": 500.26000977
+          },
+          {
+            "date": "2026-11-23",
+            "low": 506.42001343
+          },
+          {
+            "date": "2026-11-24",
+            "low": 511.77999878
+          },
+          {
+            "date": "2026-11-25",
+            "low": 513.0
+          },
+          {
+            "date": "2026-11-27",
+            "low": 524.35998535
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "b26d2183889d42c1a01ede0d0c838c887ead4cf21eaaff1f983d4c767bc7be8b",
+      "price_source": "yahoo_chart_adjusted_daily",
       "production_eligible": false,
       "promotion_eligible": false,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "archived-shortlist-replay-outcome-v1",
+      "settled_at": "2026-11-28T14:28:10+00:00",
       "shortlist_rank": 8,
       "shortlist_role": "WATCHLIST",
       "signal_date": "2026-11-12",
       "source_snapshot": "2026-11-13_2026-11-12_000034.json",
       "source_snapshot_sha256": "bb7d3f59aa72e3f8401a8cc24e4230543307a50b4c9355c3878ede2cf89cc409",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "ARCHIVED_SHORTLIST_REPLAY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1",
@@ -506843,14 +507403,14 @@
   "status": "PARTIAL",
   "status_counts": {
     "PENDING_DATA": 3,
-    "PENDING_MATURITY": 213,
-    "SETTLED": 2773
+    "PENDING_MATURITY": 205,
+    "SETTLED": 2781
   },
   "summary": {
     "authorizes_production": false,
     "calibrated": false,
     "cohort_count": 354,
-    "evaluated_at": "2026-11-27T15:30:05+00:00",
+    "evaluated_at": "2026-11-28T14:28:10+00:00",
     "evidence_class": "RETROSPECTIVE",
     "full_point_in_time_universe": false,
     "included_in_executable_performance": false,
@@ -506868,29 +507428,29 @@
       "us": 1008
     },
     "metrics": {
-      "mean_net_excess_return": -0.01156778,
-      "mean_net_return": -0.02153187,
-      "mean_net_total_return": -0.02153187,
-      "positive_net_excess_return_rate": 0.45293906,
-      "positive_net_return_rate": 0.41327083,
-      "sample_count": 2773
+      "mean_net_excess_return": -0.01139677,
+      "mean_net_return": -0.02145668,
+      "mean_net_total_return": -0.02145668,
+      "positive_net_excess_return_rate": 0.45415318,
+      "positive_net_return_rate": 0.41423948,
+      "sample_count": 2781
     },
     "participates_in_decision": false,
-    "pending_count": 216,
+    "pending_count": 208,
     "probability_status": "NOT_APPLICABLE",
     "production_eligible": false,
     "promotion_eligible": false,
     "schema_version": "archived-shortlist-replay-summary-v1",
-    "settled_count": 2773,
+    "settled_count": 2781,
     "shortlist_count": 2989,
     "signal_date_count": 126,
     "status": "PARTIAL",
     "status_counts": {
       "PENDING_DATA": 3,
-      "PENDING_MATURITY": 213,
-      "SETTLED": 2773
+      "PENDING_MATURITY": 205,
+      "SETTLED": 2781
     },
-    "summary_sha256": "95745995f13e8c189d806d23fbcca51ff46a163d4083d15c2102c1ae7a80ab89",
+    "summary_sha256": "ef8bb1e236184c8e10bc263309629746546c1e58e85790fa6dffb2d3c3102f56",
     "track": "ARCHIVED_SHORTLIST_REPLAY",
     "universe_scope": "ARCHIVED_SHORTLIST_ONLY"
   },
