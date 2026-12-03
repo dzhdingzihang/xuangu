@@ -1,36 +1,106 @@
 {
   "authorizes_production": false,
-  "batch_sha256": "d995cd9e161167aca1c3a5192cbab7110425ac55a4a9c08fe6742a966433437e",
-  "evaluated_at": "2026-11-19T13:26:00+00:00",
+  "batch_sha256": "56291e93682ce08746d3a2bc6e15e37cb2837b8755e37c0f434e65f710857ee1",
+  "evaluated_at": "2026-12-03T09:11:31+00:00",
   "generated_at": "2026-11-19T21:17:07+08:00",
   "outcomes": [
     {
       "authorizes_production": false,
       "benchmark_code": "2800.HK",
+      "benchmark_entry_open": 22.63999939,
+      "benchmark_exit_close": 22.70000076,
+      "benchmark_gross_return": 0.00265024,
+      "benchmark_net_return": -0.00034976,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.003,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XHKG",
       "calendar_version": "exchange-calendars-4.13.2",
       "code": "0300.HK",
+      "corporate_action_adjusted": true,
       "currency": "HKD",
+      "entry_open": 104.5,
       "entry_session_open_at": "2026-11-20T01:30:00+00:00",
       "entry_trade_date": "2026-11-20",
+      "exit_close": 98.75,
       "forecast_end_session_close_at": "2026-12-03T08:00:00+00:00",
       "forecast_end_trade_date": "2026-12-03",
+      "gross_total_return": -0.05502392,
       "is_primary": true,
       "market": "hk",
-      "outcome_sha256": "7a6af47308d4412091b35aad3e91da534bb6ec22f88841648991c3e71a8fdfc7",
+      "maximum_adverse_excursion": -0.06267946,
+      "net_excess_return": -0.05767416,
+      "net_total_return": -0.05802392,
+      "outcome_sha256": "7f62304721d909a3d6bdfce01f8c84cd4ec151bb0235ea2ab65c73f8e4c85cc9",
       "prediction_id": "rulepred_ce3707ee937bb1a20f9b5fa5",
       "prediction_sha256": "6c4d39643f976b0ad2e91a3b067636050e585c6148a28a13e61abe9829acfc90",
+      "price_evidence": {
+        "benchmark_entry_open": 22.63999939,
+        "benchmark_exit_close": 22.70000076,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-11-20",
+        "entry_open": 104.5,
+        "evidence_sha256": "dfa5dfeeef74db8a389e054ec180eca88a6bb0f2dc2af3ed2b82664f8f517698",
+        "exit_close": 98.75,
+        "exit_date": "2026-12-03",
+        "schema_version": "rule-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-11-20",
+            "low": 102.59999847
+          },
+          {
+            "date": "2026-11-23",
+            "low": 101.90000153
+          },
+          {
+            "date": "2026-11-24",
+            "low": 101.59999847
+          },
+          {
+            "date": "2026-11-25",
+            "low": 101.40000153
+          },
+          {
+            "date": "2026-11-26",
+            "low": 102.0
+          },
+          {
+            "date": "2026-11-27",
+            "low": 99.80000305
+          },
+          {
+            "date": "2026-11-30",
+            "low": 98.75
+          },
+          {
+            "date": "2026-12-01",
+            "low": 98.15000153
+          },
+          {
+            "date": "2026-12-02",
+            "low": 97.94999695
+          },
+          {
+            "date": "2026-12-03",
+            "low": 98.0
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "dfa5dfeeef74db8a389e054ec180eca88a6bb0f2dc2af3ed2b82664f8f517698",
+      "price_source": "yahoo_chart_adjusted_daily",
       "qualification_id": "qual_841eaa0402b72de7e7dfe0cc",
       "qualification_score": 76.15,
       "qualification_track": "quality_technical",
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "rule_model_id": "ten-day-audited-rule-ensemble-v4",
       "schema_version": "rule-outcome-v1",
+      "settled_at": "2026-12-03T09:11:31+00:00",
       "signal_date": "2026-11-19",
       "snapshot_key": "2026-11-19_2026-11-19_211707.json",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "RULE_QUALIFICATION",
       "transaction_cost": 0.003,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -78,9 +148,9 @@
   "schema_version": "rule-outcome-batch-v1",
   "signal_date": "2026-11-19",
   "snapshot_key": "2026-11-19_2026-11-19_211707.json",
-  "status": "PENDING_MATURITY",
+  "status": "SETTLED",
   "status_counts": {
-    "PENDING_MATURITY": 1
+    "SETTLED": 1
   },
   "track": "RULE_QUALIFICATION"
 }
