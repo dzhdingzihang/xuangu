@@ -1574,6 +1574,9 @@ def full_deployment_errors(
         source_snapshot_byte_size=source_snapshot_byte_size,
     ))
 
+    if errors:
+        return latest, errors
+
     snapshot_key = _validate_snapshot_key(local.get("snapshot_key"))
     snapshot_query = urllib.parse.urlencode({"snapshot": snapshot_key})
     immutable = json_fetcher(endpoint_url(base_url, f"/api/pick?{snapshot_query}"))
@@ -1595,6 +1598,9 @@ def full_deployment_errors(
         source_snapshot_sha256=source_snapshot_sha256,
         source_snapshot_byte_size=source_snapshot_byte_size,
     ))
+    if errors:
+        return latest, errors
+
     errors.extend(live_contract_errors(
         local,
         base_url=base_url,
@@ -1692,19 +1698,28 @@ def poll_full_deployment(
         sleeper=sleeper,
     )
 
-    final_attempts = attempts if live_candidate_count == 0 else min(
-        attempts,
-        max(1, LIVE_CONTRACT_REQUEST_BUDGET // live_candidate_count),
-    )
+    # Different edges can briefly disagree even after /api/status first
+    # matches. Only actual live lookups (including failed ones) spend the
+    # budget. Always reserve enough for a complete pass before retrying.
+    remaining_live = LIVE_CONTRACT_REQUEST_BUDGET
+    live_url = endpoint_url(base_url, "/api/live?")
+
+    def counted_fetch(url: str) -> dict:
+        nonlocal remaining_live
+        if url.startswith(live_url):
+            if remaining_live <= 0:
+                raise RuntimeError("live contract request budget exhausted")
+            remaining_live -= 1
+        return json_fetcher(url)
 
     latest: dict = {}
     last_errors: list[str] = []
-    for attempt in range(1, final_attempts + 1):
+    for attempt in range(1, attempts + 1):
         try:
             latest, last_errors = full_deployment_errors(
                 local,
                 base_url=base_url,
-                json_fetcher=json_fetcher,
+                json_fetcher=counted_fetch,
                 response_fetcher=response_fetcher,
                 source_snapshot_sha256=source_snapshot_sha256,
                 source_snapshot_byte_size=source_snapshot_byte_size,
@@ -1714,14 +1729,17 @@ def poll_full_deployment(
             last_errors = [f"request error: {exc}"]
         if not last_errors:
             return latest
-        if attempt < final_attempts:
+        if remaining_live < live_candidate_count:
+            last_errors.append(f"insufficient live request budget for a full pass ({remaining_live} left)")
+            break
+        if attempt < attempts:
             print(
-                f"Full deployment contract not ready (attempt {attempt}/{final_attempts}): "
+                f"Full deployment contract not ready (attempt {attempt}/{attempts}): "
                 + "; ".join(last_errors)
             )
             sleeper(delay_seconds)
     raise RuntimeError(
-        f"full deployment verification failed after {final_attempts} attempts: "
+        f"full deployment verification failed after {attempt} attempts: "
         + "; ".join(last_errors)
     )
 

@@ -1348,6 +1348,47 @@ class DeploymentVerifierTests(unittest.TestCase):
         first_live = calls.index("/api/live")
         self.assertNotIn("/api/live", calls[:first_live])
 
+    def test_full_poll_survives_mixed_edges_without_spending_unused_live_requests(self) -> None:
+        # One edge already knows the new release. Another serves the old status
+        # for several rounds, followed by a stale live index for one request.
+        reads = []
+        sleeps = []
+        current_status = self.status
+
+        def fetch(url):
+            reads.append(url)
+            if url.endswith("/api/status"):
+                if 2 <= len(reads) <= 4:
+                    return dict(current_status, snapshot_key="old.json")
+                return current_status
+            if "/api/live?" in url:
+                raise OSError("LIVE_CODE_NOT_IN_CURRENT_SNAPSHOT")
+            raise AssertionError(url)
+
+        def replay(local, *, json_fetcher, base_url, **kwargs):
+            if len(reads) < 4:
+                return original(local, json_fetcher=json_fetcher, base_url=base_url, **kwargs)
+            if len(reads) == 4:
+                json_fetcher(base_url + "/api/live?market=us&code=ECHO")
+            return local, []
+
+        original = self.module.full_deployment_errors
+        count = sum(len(self.module._live_candidates(self.local, market))
+                    for market in ("a_share", "hk", "us"))
+        self.assertGreater(count, 0)
+        with mock.patch.object(self.module, "LIVE_CONTRACT_REQUEST_BUDGET", count * 3), \
+             mock.patch.object(self.module, "full_deployment_errors", side_effect=replay):
+            result = self.module.poll_full_deployment(
+                self.local, base_url="https://selector.example.test",
+                attempts=8, delay_seconds=1,
+                source_snapshot_sha256=self.source_sha256,
+                source_snapshot_byte_size=self.source_byte_size,
+                json_fetcher=fetch, response_fetcher=lambda *_: self.fail("unexpected static call"),
+                sleeper=sleeps.append,
+            )
+        self.assertIs(result, self.local)
+        self.assertEqual(sleeps, [1] * 4)
+
     def test_full_poll_retries_final_contract_with_a_bounded_live_budget(self) -> None:
         local = snapshot_fixture()
         local["markets"]["a_share"]["decision"]["watchlist"] = [
@@ -1364,16 +1405,24 @@ class DeploymentVerifierTests(unittest.TestCase):
             source_snapshot_byte_size=source_byte_size,
         )
         full_attempts: list[int] = []
+        live_calls: list[str] = []
+        count = sum(len(self.module._live_candidates(local, market))
+                    for market in ("a_share", "hk", "us"))
 
         def json_fetcher(url: str) -> dict:
             if url.endswith("/api/status"):
                 return current_status
+            if "/api/live?" in url:
+                live_calls.append(url)
+                return {}
             if url.endswith("/api/latest"):
                 return local
             raise AssertionError(url)
 
         def transient_failure(*_args, **_kwargs):
             full_attempts.append(1)
+            for i in range(count):
+                _kwargs["json_fetcher"](f"https://selector.example.test/api/live?market=us&code={i}")
             return local, ["transient final-contract failure"]
 
         with mock.patch.object(self.module, "full_deployment_errors", side_effect=transient_failure):
@@ -1391,6 +1440,8 @@ class DeploymentVerifierTests(unittest.TestCase):
                 )
 
         self.assertEqual(len(full_attempts), 3)
+        self.assertEqual(len(live_calls), 3 * count)
+        self.assertLessEqual(len(live_calls), 90)
 
     def test_candidate_union_over_90_fails_before_any_remote_request(self) -> None:
         local = snapshot_fixture()
