@@ -195,28 +195,6 @@ jobs:
             sleep "${sleep_seconds}"
           done
 
-      - name: Update isolated outcome ledgers
-        timeout-minutes: 5
-        if: (github.event_name == 'workflow_dispatch' && steps.trigger_context.outputs.scheduled_like != 'true') || steps.schedule_gate.outputs.should_run == 'true'
-        run: |
-          # Run after generation so eligible formal and research predictions are
-          # registered as PENDING while mature outcomes settle idempotently.
-          for attempt in 1 2 3; do
-            echo "Outcome settlement attempt ${attempt}/3"
-            if python scripts/settle_outcomes.py; then
-              break
-            fi
-            if [ "${attempt}" -eq 3 ]; then
-              echo "Outcome settlement failed after 3 attempts" >&2
-              exit 1
-            fi
-            sleep "$((attempt * 10))"
-          done
-          python scripts/settle_rule_outcomes.py --max-workers 12 --retries 0
-          # Only settle previously publication-verified opportunity records.
-          # New predictions are frozen after deployed identity verification.
-          python scripts/settle_opportunity_outcomes.py --max-workers 12 --retries 0
-
       - name: Validate published snapshot schema
         if: steps.trigger_context.outputs.scheduled_like != 'true' || steps.schedule_gate.outputs.should_run == 'true'
         run: python scripts/validate_snapshot.py data/picks/latest.json
@@ -227,6 +205,14 @@ jobs:
         run: >-
           python scripts/deployment_order_guard.py data/picks/latest.json
           --base-url https://xuangu.alixjd.com
+
+      - name: Register current snapshot outcomes
+        # The history workflow owns maturity/price lookups. Build Worker assets
+        # still validates and summarizes history. Opportunities are frozen only
+        # after the deployed snapshot identity has been verified.
+        timeout-minutes: 5
+        if: (github.event_name == 'workflow_dispatch' && steps.trigger_context.outputs.scheduled_like != 'true') || steps.schedule_gate.outputs.should_run == 'true'
+        run: python scripts/settle_outcomes.py --register-current
 
       - name: Save validated A-share daily K-line cache
         if: (github.event_name == 'workflow_dispatch' && steps.trigger_context.outputs.scheduled_like != 'true') || steps.schedule_gate.outputs.should_run == 'true'

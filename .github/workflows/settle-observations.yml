@@ -80,11 +80,26 @@ jobs:
               cd "${settlement_tree}"
               python - <<'PY'
           from collections import Counter
+          from pathlib import Path
 
+          import history_evaluation
           import model_observation_ledger
           import observation_outcome_ledger
           import rule_outcome_ledger
           import opportunity_outcome_ledger
+          from scripts.settle_outcomes import VALID_ID
+
+          root = Path("data/outcomes")
+          for directory, track in (
+              (root, history_evaluation.SHADOW_TRACK),
+              (root / "executable", history_evaluation.EXECUTABLE_TRACK),
+          ):
+              inventory = history_evaluation.load_ledger_inventory(directory, track)
+              if inventory["read_excluded_count"] or inventory["read_conflict_count"] or any(
+                  not VALID_ID.fullmatch(key) for key in inventory["records"]
+              ):
+                  raise SystemExit(f"Invalid or conflicting {track} ledger")
+              print(f"Validated {track} contracts: {inventory['raw_count']}")
 
           cohorts = model_observation_ledger.load_observation_cohorts()
           batches = observation_outcome_ledger.load_outcome_batches()
@@ -121,6 +136,9 @@ jobs:
             (
               set -e
               cd "${settlement_tree}"
+              # Formal and shadow contracts retain their separate price,
+              # maturity, cost and immutability rules. Never replay cohorts here.
+              python scripts/settle_outcomes.py --contracts-only
               python scripts/settle_observations.py --max-workers 12 --retries 0
               python scripts/settle_rule_outcomes.py --max-workers 12 --retries 0
               python scripts/settle_opportunity_outcomes.py --max-workers 12 --retries 0
@@ -286,6 +304,8 @@ jobs:
             while IFS= read -r -d '' path; do
               settlement_files+=("${path#${settlement_tree}/}")
             done < <(
+              find "${settlement_tree}/data/outcomes" "${settlement_tree}/data/outcomes/executable" \
+                -maxdepth 1 -type f -name 'pred_*.json' -print0
               find "${settlement_tree}/data/outcomes/observation-settlements" \
                 -maxdepth 1 -type f -name '*.json' -print0 2>/dev/null
               find "${settlement_tree}/data/outcomes/rule-settlements" \
@@ -299,11 +319,12 @@ jobs:
 
             while IFS= read -r staged_path; do
               case "${staged_path}" in
+                data/outcomes/pred_*.json|data/outcomes/executable/pred_*.json) ;;
                 data/outcomes/observation-settlements/*.json) ;;
                 data/outcomes/rule-settlements/*.json) ;;
                 data/outcomes/opportunity-settlements/*.json) ;;
                 *)
-                  echo "Refusing to commit non-observation JSON: ${staged_path}" >&2
+                  echo "Refusing to commit unrelated path: ${staged_path}" >&2
                   git worktree remove --force "${settlement_tree}"
                   exit 1
                   ;;

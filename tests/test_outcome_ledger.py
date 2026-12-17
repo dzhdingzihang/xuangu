@@ -10,7 +10,11 @@ from unittest import mock
 
 import history_evaluation
 import market_calendar
+import model_observation_ledger
+import rule_outcome_ledger
 from scripts import settle_outcomes
+from tests.test_model_observation_ledger import snapshot as observation_snapshot
+from tests.test_rule_outcome_ledger import rule_snapshot
 
 
 def fixture_snapshot() -> dict:
@@ -117,6 +121,82 @@ def executable_fixture_snapshot(*, same_prediction_id_as_shadow: bool = False) -
         }
     )
     return snapshot
+
+
+class CurrentRegistrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.picks = pathlib.Path(directory.name) / "picks"
+        self.picks.mkdir()
+        self.outcomes = self.picks.parent / "outcomes"
+        self.snapshot = executable_fixture_snapshot()
+        self.snapshot.update(rule_snapshot())
+        shadow = technical_shadow_snapshot()
+        self.snapshot["automation"] = shadow["automation"]
+        self.snapshot["analysis_models"] = observation_snapshot()["analysis_models"]
+        for key in ("market_states", "research_priority"):
+            self.snapshot["global_decision"][key] = shadow["global_decision"][key]
+        self.immutable = self.picks / self.snapshot["snapshot_key"]
+        self.latest = self.picks / "latest.json"
+        self.write_snapshot()
+
+    def write_snapshot(self) -> None:
+        for path in (self.latest, self.immutable):
+            path.write_text(json.dumps(self.snapshot), encoding="utf-8")
+
+    def test_registers_all_current_tracks_without_scanning_history_or_fetching_prices(self) -> None:
+        with (
+            mock.patch.object(pathlib.Path, "glob", side_effect=AssertionError("historical scan")),
+            mock.patch.object(settle_outcomes, "settle_contract", side_effect=AssertionError("price fetch")),
+            mock.patch.object(history_evaluation, "evaluate_observation_performance", side_effect=AssertionError("replay")),
+        ):
+            first = settle_outcomes.register_current(self.picks, self.outcomes)
+            again = settle_outcomes.register_current(self.picks, self.outcomes)
+        for track in ("shadow", "executable"):
+            self.assertEqual(first[track + "_created"], 1)
+            self.assertEqual(again[track + "_unchanged"], 1)
+            self.assertEqual(again[track + "_pending"], 1)
+        self.assertEqual(first["observation_changed"], 1)
+        self.assertEqual(again["observation_changed"], 0)
+        self.assertEqual(len(model_observation_ledger.load_observation_cohorts(self.outcomes / "observations")), 1)
+        rules = rule_outcome_ledger.load_rule_outcome_batches(self.outcomes / "rule-settlements")
+        self.assertEqual(rules[self.immutable.name]["status_counts"], {"PENDING_MATURITY": 2})
+        self.assertFalse((self.outcomes / "opportunity-settlements").exists())
+
+    def test_history_settles_pending_contracts_and_repeat_registration_preserves_them(self) -> None:
+        settle_outcomes.register_current(self.picks, self.outcomes)
+        bars = [{"date": "2026-08-24", "open": 100}, {"date": "2026-09-04", "close": 110}]
+        with (
+            mock.patch.object(settle_outcomes, "yahoo_adjusted_rows", return_value=bars),
+            mock.patch.object(model_observation_ledger, "record_observation_revision", side_effect=AssertionError("replay")),
+        ):
+            settled = settle_outcomes.settle_historical_contracts(self.picks, self.outcomes, dt.date(2026, 9, 8))
+        self.assertEqual(settled["settled"], 2)
+        again = settle_outcomes.register_current(self.picks, self.outcomes)
+        for track, directory, cost in (("shadow", self.outcomes, .0018), ("executable", self.outcomes / "executable", .0015)):
+            self.assertEqual(again[track + "_settled"], 1)
+            self.assertEqual(again[track + "_unchanged"], 1)
+            saved = json.loads(next(directory.glob("pred_*.json")).read_bytes())
+            self.assertAlmostEqual(saved["net_total_return"], .10 - cost)
+
+    def test_rejects_unbound_alias_before_registration(self) -> None:
+        self.immutable.write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "immutable snapshot"):
+            settle_outcomes.register_current(self.picks, self.outcomes)
+        self.assertFalse(self.outcomes.exists())
+
+    def test_skips_ineligible_slot_but_rejects_malformed_daily_cohort(self) -> None:
+        self.snapshot["automation"] = {"trigger": "workflow_dispatch"}
+        self.write_snapshot()
+        result = settle_outcomes.register_current(self.picks, self.outcomes)
+        self.assertEqual(result["observation_eligible"], 0)
+        self.assertEqual(result["rule_prediction_count"], 2)
+        self.snapshot["automation"] = technical_shadow_snapshot()["automation"]
+        self.snapshot["analysis_models"]["ten_day_return"]["shadow_predictions"] = [None]
+        self.write_snapshot()
+        with self.assertRaises(model_observation_ledger.ObservationContractError):
+            settle_outcomes.register_current(self.picks, self.outcomes)
 
 
 class OutcomeLedgerTests(unittest.TestCase):

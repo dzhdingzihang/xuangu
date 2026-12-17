@@ -422,9 +422,33 @@ class WorkflowReliabilityTests(unittest.TestCase):
         deploy = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("timeout-minutes: 40", deploy)
         generation = deploy.split("- name: Generate smart pick snapshot", 1)[1].split("- name:", 1)[0]
-        settlement = deploy.split("- name: Update isolated outcome ledgers", 1)[1].split("- name:", 1)[0]
+        registration = deploy.split("- name: Register current snapshot outcomes", 1)[1].split("- name:", 1)[0]
         self.assertIn("timeout-minutes: 20", generation)
-        self.assertIn("timeout-minutes: 5", settlement)
+        self.assertIn("timeout-minutes: 5", registration)
+
+    def test_publication_only_registers_current_rows_and_leaves_settlement_to_history(self) -> None:
+        deploy = WORKFLOW.read_text(encoding="utf-8")
+        history = OBSERVATION_WORKFLOW.read_text(encoding="utf-8")
+        register = deploy.index("python scripts/settle_outcomes.py --register-current")
+        self.assertLess(deploy.index("Validate published snapshot schema"), register)
+        self.assertLess(register, deploy.index("Prepare immutable snapshot recovery bundle"))
+        self.assertLess(register, deploy.index("- name: Build Worker assets"))
+        self.assertEqual(deploy.count("python scripts/settle_outcomes.py"), 1)
+        self.assertNotIn("python scripts/settle_rule_outcomes.py", deploy)
+        self.assertEqual(deploy.count("python scripts/settle_opportunity_outcomes.py"), 1)
+        verified = deploy.index("Verify complete deployed contract")
+        self.assertLess(verified, deploy.index("python scripts/settle_opportunity_outcomes.py"))
+        self.assertIn("--register-only", deploy[verified:])
+        for command in (
+            "settle_outcomes.py --contracts-only", "settle_observations.py --max-workers",
+            "settle_rule_outcomes.py --max-workers", "settle_opportunity_outcomes.py --max-workers",
+        ):
+            self.assertIn(f"python scripts/{command}", history)
+        for marker in (
+            "history_evaluation.load_ledger_inventory", "VALID_ID.fullmatch",
+            "data/outcomes/pred_*.json", "data/outcomes/executable/pred_*.json",
+        ):
+            self.assertIn(marker, history)
 
     def test_failed_ledger_contract_does_not_rerun_entire_provider_pool(self) -> None:
         workflow = OBSERVATION_WORKFLOW.read_text(encoding="utf-8")

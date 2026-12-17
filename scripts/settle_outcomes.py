@@ -29,6 +29,7 @@ import market_calendar  # noqa: E402
 import history_evaluation  # noqa: E402
 import model_observation_ledger  # noqa: E402
 import observation_outcome_ledger  # noqa: E402
+import rule_outcome_ledger  # noqa: E402
 import server  # noqa: E402
 
 
@@ -633,12 +634,16 @@ def _settle_contracts(
     contracts: dict[str, dict[str, Any]],
     outcomes_dir: pathlib.Path,
     today: dt.date,
+    *,
+    register_only: bool = False,
 ) -> dict[str, int]:
     counters = {"discovered": len(contracts), "created": 0, "pending": 0, "settled": 0, "unchanged": 0}
     outcomes_dir.mkdir(parents=True, exist_ok=True)
     for prediction_id, discovered in contracts.items():
         path = outcomes_dir / f"{prediction_id}.json"
         existing = read_json(path)
+        if path.exists() and not existing:
+            raise RuntimeError(f"unreadable existing outcome: {prediction_id}")
         contract = discovered
         if existing:
             if discovered.get("track") == SHADOW_TRACK:
@@ -666,7 +671,7 @@ def _settle_contracts(
                 if not _same_contract_identity(existing, discovered):
                     raise RuntimeError(f"outcome identity conflict: {prediction_id}")
                 contract = existing
-        result = settle_contract(contract, today)
+        result = contract if register_only else settle_contract(contract, today)
         if existing == result:
             counters["unchanged"] += 1
         else:
@@ -677,6 +682,92 @@ def _settle_contracts(
     return counters
 
 
+def register_current(
+    picks_dir: pathlib.Path = PICKS,
+    outcomes_dir: pathlib.Path = OUTCOMES,
+    today: dt.date | None = None,
+    *,
+    executable_outcomes_dir: pathlib.Path | None = None,
+) -> dict[str, int]:
+    """Freeze one validated snapshot before archiving, without historical I/O."""
+
+    latest = (picks_dir / "latest.json").read_bytes()
+    snapshot = json.loads(latest)
+    key = snapshot.get("snapshot_key")
+    if (
+        not isinstance(key, str)
+        or not rule_outcome_ledger.VALID_SAFE_SNAPSHOT.fullmatch(key)
+        or key == "latest.json"
+        or (picks_dir / key).read_bytes() != latest
+    ):
+        raise ValueError("latest.json must match its immutable snapshot")
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    counters: dict[str, int] = {}
+    for label, builder, directory in (
+        ("shadow", candidate_contract, outcomes_dir),
+        ("executable", executable_candidate_contract, executable_outcomes_dir or outcomes_dir / "executable"),
+    ):
+        contract = builder(snapshot, key)
+        contracts = {contract["prediction_id"]: contract} if contract else {}
+        counts = _settle_contracts(contracts, directory, today, register_only=True)
+        counters.update({f"{label}_{field}": value for field, value in counts.items()})
+
+    # Non-daily and late slots are intentionally ineligible. Once admitted,
+    # fail closed on a malformed prediction or conflicting cohort.
+    try:
+        model_observation_ledger._scheduled_slot(snapshot)
+    except model_observation_ledger.ObservationContractError:
+        counters["observation_eligible"] = 0
+    else:
+        revision = model_observation_ledger.record_observation_revision(
+            snapshot, key, outcomes_dir / "observations"
+        )
+        counters["observation_eligible"] = 1
+        counters["observation_changed"] = int(revision["changed"])
+
+    # Freeze rules at issue time. Historical price fetches and maturity
+    # transitions belong to settle-observations.yml. A replay must never
+    # overwrite a previous settlement with a pending row.
+    if (snapshot.get("production_decision") or {}).get("action_basis") not in {
+        "dual_track_candidate_qualification_v3", "dual_track_candidate_qualification_v4",
+    }:
+        raise rule_outcome_ledger.RuleOutcomeContractError("unsupported rule track")
+    rules = outcomes_dir / "rule-settlements"
+    target = rules / key
+    if target.is_file():
+        batch = rule_outcome_ledger.validate_rule_outcome_batch(
+            json.loads(target.read_bytes()), snapshot=snapshot
+        )
+        if batch["snapshot_key"] != key:
+            raise rule_outcome_ledger.RuleOutcomeConflictError("rule outcome filename identity mismatch")
+    else:
+        batch = rule_outcome_ledger.settle_rule_snapshot(
+            snapshot, snapshot["generated_at"], lambda *_: ([], "", False), source_snapshot=key
+        )
+        rule_outcome_ledger.write_rule_outcome_batch(rules, batch)
+    counters["rule_prediction_count"] = batch["prediction_count"]
+    return counters
+
+
+def settle_historical_contracts(
+    picks_dir: pathlib.Path = PICKS,
+    outcomes_dir: pathlib.Path = OUTCOMES,
+    today: dt.date | None = None,
+    *,
+    executable_outcomes_dir: pathlib.Path | None = None,
+) -> dict[str, int]:
+    """Refresh formal and shadow outcomes without replaying observation cohorts."""
+
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    shadow = _settle_contracts(discover_contracts(picks_dir), outcomes_dir, today)
+    executable_dir = executable_outcomes_dir or outcomes_dir / "executable"
+    executable = _settle_contracts(discover_executable_contracts(picks_dir), executable_dir, today)
+    counters = {key: shadow[key] + executable[key] for key in shadow}
+    counters.update({f"shadow_{key}": value for key, value in shadow.items()})
+    counters.update({f"executable_{key}": value for key, value in executable.items()})
+    return counters
+
+
 def run(
     picks_dir: pathlib.Path = PICKS,
     outcomes_dir: pathlib.Path = OUTCOMES,
@@ -684,15 +775,9 @@ def run(
     *,
     executable_outcomes_dir: pathlib.Path | None = None,
 ) -> dict[str, int]:
-    settlement_moment = (
-        dt.datetime.now(dt.timezone.utc)
-        if today is None
-        else dt.datetime.combine(today, dt.time.max, tzinfo=dt.timezone.utc)
+    counters = settle_historical_contracts(
+        picks_dir, outcomes_dir, today, executable_outcomes_dir=executable_outcomes_dir
     )
-    today = today or settlement_moment.date()
-    shadow = _settle_contracts(discover_contracts(picks_dir), outcomes_dir, today)
-    executable_dir = executable_outcomes_dir or outcomes_dir / "executable"
-    executable = _settle_contracts(discover_executable_contracts(picks_dir), executable_dir, today)
     observation_dir = outcomes_dir / "observations"
     observation = {"eligible": 0, "created": 0, "changed": 0, "unchanged": 0}
     for path in sorted(picks_dir.glob("*.json")):
@@ -741,9 +826,6 @@ def run(
         "worker_limit": 0,
         "authorizes_production": 0,
     }
-    counters = {key: shadow[key] + executable[key] for key in shadow}
-    counters.update({f"shadow_{key}": value for key, value in shadow.items()})
-    counters.update({f"executable_{key}": value for key, value in executable.items()})
     counters.update({f"observation_{key}": value for key, value in observation.items()})
     counters.update(
         {f"observation_outcome_{key}": value for key, value in observation_outcomes.items()}
@@ -757,10 +839,16 @@ def main() -> None:
     parser.add_argument("--outcomes-dir", type=pathlib.Path, default=OUTCOMES)
     parser.add_argument("--executable-outcomes-dir", type=pathlib.Path)
     parser.add_argument("--today", type=dt.date.fromisoformat)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--register-current", action="store_const", dest="action", const=register_current,
+                      help="Register only the new immutable snapshot, with no historical price requests")
+    mode.add_argument("--contracts-only", action="store_const", dest="action", const=settle_historical_contracts,
+                      help="Settle formal and shadow contracts in the dedicated history workflow")
+    parser.set_defaults(action=run)
     args = parser.parse_args()
     print(
         json.dumps(
-            run(
+            args.action(
                 args.picks_dir,
                 args.outcomes_dir,
                 args.today,

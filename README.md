@@ -133,7 +133,8 @@ opportunity_score = max(0, evidence_score − entry_assessment.penalty_points)
 - **证券类别不能靠“没写 ETF”确认**：`security-identity-v1` 合并 Nasdaq 证券目录的 ETF/测试标记与证券名称、Yahoo `instrumentType` 等绑定代码的来源证据，在入池、评分和最终机会校验处再次检查。已识别的 ETF/ETN、杠杆/反向产品、权证等标为 `EXCLUDED`；例如 `GRANITESHARES 2X LONG SK HYNIX` 即使中文简称不像基金也不能入选股票机会。正向类型证据必须带合法来源时间，相对观测时点超过 7 天或未来超过 5 分钟不获得 `verified`；最终机会校验以冻结的 `feature_cutoff_at` 为参考。缺失类型保持 `UNVERIFIED` 并提示复核，不冒充已核验普通股；已识别的负向产品证据不会被“未知”声明覆盖。供应商 `EQUITY` 分类也不等于完整交易所证券主表。
 - **上市历史与补源分别处理**：供应商明确 `f26` 上市日期不足 32 个真实交易日的标的，在港美动态入池前排除；日期未知保留 `UNKNOWN`，后续仍必须取得足够有效日 K，不能伪造 32 根历史。缺 K 或陈旧 K 的逐股原因通过 `quote_health.input_failures/missing_input_symbols` 披露，并保留本轮取得的原始报价供诊断，不能把“有报价”算作“能深评”。
 - **动态召回可审计**：港美快照发布 `raw_discovery_size`、`eligible_discovery_size`、路径配额与命中数、数据源与源时间，以及包含 200/300 个唯一代码、召回分、主路径和市场指标的 `recall_manifest`。港股盘中补全还发布实际门槛、观察/源数据交易进度、源年龄、入池方式、市值币种与口径及自适应分页记录；发布前校验器会用原始字段独立重算，不信任快照自报的 `intraday_scaled`。`200/300` 是入池目标，不是港美上市证券总数；准确口径是“供应商有界普通股横截面动态扫描”，不是交易所全量点时证券主表。
-- **动态源故障不静态补齐**：主源为带行情源时间的东方财富延迟普通股横截面，未通过完整性或时效门禁时改用新浪公开市场榜单；主备源都未通过门禁时最多读取最近一次健康动态池缓存，并明确标为降级、暂停推荐和触发健康补跑。旧策展名单只为历史快照兼容，不参与生产补位。
+- **港股行情缺失时如何补查**　优先使用东方财富延迟行情。覆盖不足时，在同一时间预算内通过另一个东方财富接口重新分页，再尝试新浪榜单。盘中若新浪缺少总市值，按榜单内代码向腾讯重查完整行情，核对交易时间、币种、总股本、股价与总市值。过期记录不能用来补足港股候选。各来源的分页结果、有效股票数和排除原因记录在 `discovery_attempts`。
+- **发布与重试**　实时来源不足时只允许使用通过时效与完整性校验的动态缓存，并明确标注降级、暂停推荐和触发补跑，禁止用静态名单补齐。自动生成时若港股候选未达到 200 只，先记录实际数量再重试，最多尝试三次。仍不完整时保留上一次已验证的线上快照。
 - **美股扩池必须同时扩充新鲜来源**：东方财富五条路由各自分页，失败的基础页只单独补试一轮；新鲜有效成员不足时，有界扩展成交额页至第 8 页。发布实际请求/完成/失败页、页范围与源时间覆盖，`discovery_scan_scope=bounded_route_pages`、`discovery_full_exchange_scan=false`；不能因为凑到 300 个代码就宣布分页完整。合并来源时一并选择同一次观测的价格、涨跌、成交额和时间，不把新时间戳嫁接到旧价格；没有来源时钟的新浪记录不能伪造时钟来通过新鲜度门禁。
 - **港美行情新鲜度**：`realtime_count` 同时要求正价格和可验证的 `source_as_of`。系统用 XHKG/XNYS 交易日历判断最近应覆盖的交易时段；常规盘中还要求时间延迟不超过 20 分钟。旧交易日、未来超过 5 分钟或无效价格都不会计入实时覆盖；Yahoo 在线日 K、运行时缓存和历史快照回退也都必须停在预期交易日或紧邻上一交易日，陈旧多日的 K 线不能计入深评。任一覆盖低于 98% 时暂停该市场推荐并补跑。
 - 新港美快照标记 `universe_origin=dynamic_market_snapshot`；旧快照仍保留 `curated_static`，不会被重写成动态。动态市场池解除的是“名单静态”问题，并不补齐可靠的点时证券主表、退市历史或点时财务数据，因此系统仍不会宣传为机构级“全市场完整覆盖”。
@@ -451,7 +452,9 @@ Python 选股程序不会在 Worker 或浏览器请求中重算。页面初始�
 
 同一个逻辑调用点如果已经完成一次可核验的降级发布，会标记 `source_recovery_already_attempted` 并停止该调用点的重复全市场重算；这不是把降级状态改成健康。后续 watchdog 或新检查点仍有自己的恢复机会，失败的发布不能消耗成功发布证据。迟到与遗漏记录继续保留，不因补发成功而被清零。
 
-观察/规则结算与选股生成分离：`settle-observations.yml` 每天北京时间 `06:30` 主跑，`12:30` 执行幂等 watchdog，也可手动触发。它同时更新 observation settlement 与 rule settlement，验证后提交必要 JSON，并立即构建、部署历史资产；即使没有新提交也会验证并发布当前历史口径。对每个结算发布尝试只做单轮行情请求（`--retries 0`）；未成熟预测正常保持 `PENDING_MATURITY`，行情源超时或缺数固化为 `PENDING_DATA` 等待下次运行。Workflow 整体设置 40 分钟硬超时，给安装依赖、结算、最多 3 次 Git 冲突处理、历史构建、部署和验收留出有界时间。只有合同冲突、无法读取的账本、非法结算结果或历史线上验收失败才让 Workflow 标红。
+发布时先校验新快照和时间顺序，再用 `settle_outcomes.py --register-current` 登记本批符合条件的正式预测、研究预测、观察样本和规则记录。这一步只读本期快照和相关记录，不请求历史行情。网站发布并核对版本后，才会保存新机会榜。已结算记录在重跑时保持不变。
+
+历史结算由 `settle-observations.yml` 执行，北京时间每天 06:30 运行，12:30 补查，也可手动触发。`--contracts-only` 更新正式与研究预测，观察、规则和机会榜三个结算脚本各自执行单轮行情请求（`--retries 0`），未到期或缺报价的记录留待后续补查。工作流核验账本身份与冲突后，只提交允许的结算文件，随后更新并验证网站历史数据。历史任务的总时限为 40 分钟。
 
 归档短名单回放由独立 `historical-replay.yml` 执行，使用单独并发锁，避免延迟的研究任务阻塞生产检查点。GitHub Actions Cache 仅用于减少重复行情请求，不是长期证据；最终合同化 JSON 才是可审计产物。产物改变时，Workflow 只提交这一个白名单文件，并通过 GitHub 自己的 workflow dispatch 请求现有 `deploy-worker.yml` 生成和发布新快照；回放任务本身不持有 Cloudflare 密钥，不调用 OpenD/Futu，也不直接改写 `latest.json`。
 
@@ -561,13 +564,12 @@ node --check static/app.js
 npm run check
 ```
 
-生成一次新快照并更新隔离结果账本：
+生成并校验新快照，登记本批记录
 
 ```bash
-python3 server.py --once --force
-python3 scripts/settle_outcomes.py
-python3 scripts/settle_rule_outcomes.py --max-workers 12 --retries 0
+GENERATION_ATTEMPT=1 python3 server.py --once --force
 python3 scripts/validate_snapshot.py data/picks/latest.json
+python3 scripts/settle_outcomes.py --register-current
 ```
 
 启动本地 Worker：

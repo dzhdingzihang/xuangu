@@ -1520,7 +1520,9 @@ def _append_current_hk_liquidity_row_errors(row: dict, prefix: str, errors: list
         source = str(row.get("source") or "")
         expected_source_field = {
             "eastmoney_delay_hk_market": "f20",
+            "eastmoney_push2_hk_market": "f20",
             "sina_hk_market": "market_cap",
+            "tencent_hk_market": "qt[45]",
         }.get(source)
         if not source and metrics.get("market_cap_source_field") in {"f20", "market_cap"}:
             # Older decision mirrors did not repeat the manifest source. Keep
@@ -1539,6 +1541,15 @@ def _append_current_hk_liquidity_row_errors(row: dict, prefix: str, errors: list
                 )
             elif metrics.get(field) != expected:
                 errors.append(f"{prefix}.recall_metrics.{field} must be {expected}")
+        if source == "tencent_hk_market":
+            price, shares = metrics.get("price"), metrics.get("total_shares")
+            raw_cap = metrics.get("market_cap_hundred_million_hkd")
+            if not (
+                all(finite_number(value) and value > 0 for value in (price, shares, raw_cap))
+                and math.isclose(market_cap, raw_cap * 100_000_000, rel_tol=0, abs_tol=0.01)
+                and math.isclose(market_cap, price * shares, rel_tol=0, abs_tol=5_000.01)
+            ):
+                errors.append(f"{prefix}.recall_metrics.tencent_market_cap_evidence is inconsistent")
     else:
         for field in (
             "market_cap_currency",

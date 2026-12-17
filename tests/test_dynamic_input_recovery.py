@@ -1,12 +1,191 @@
 import datetime as dt
+import pathlib
+import tempfile
 import unittest
 from unittest import mock
 
 import server
+from scripts.validate_snapshot import _append_current_hk_liquidity_row_errors
 from tests.test_selector_v2 import eastmoney_hk_fixture_row, eastmoney_page_response, fixture_kline
 
 
 class DynamicInputRecoveryTests(unittest.TestCase):
+    @staticmethod
+    def tencent_hk_line(code, overrides=None):
+        fields = [""] * 78
+        for i, value in {
+            0: "100", 1: f"Company {code}", 2: code, 3: "12", 30: "2026/12/17 10:03:00",
+            32: "1.4", 36: "350000", 37: "4200000", 44: "6", 45: "12", 63: "GP",
+            69: "100000000", 75: "HKD", **(overrides or {}),
+        }.items():
+            fields[i] = value
+        return f'v_hk{code}="{"~".join(fields)}";'
+
+    def test_hk_sina_without_cap_uses_complete_tencent_observations_not_grafted_values(self):
+        now = dt.datetime.fromisoformat("2026-12-17T10:04:18+08:00")
+        requested = []
+
+        def fetch(url, **kwargs):
+            response = mock.Mock()
+            if "getHKStockCount" in url:
+                response.json.return_value = 3000
+            elif "getHKStockData" in url:
+                first = (kwargs["params"]["page"] - 1) * 60 + 1
+                response.json.return_value = [{
+                    "symbol": f"{n:05d}", "name": f"Company {n}", "lasttrade": "10",
+                    "amount": 30_000_000 if n <= 90 else 3_000_000, "volume": "300000",
+                    "ticktime": "2026/12/17 09:49:00", "changepercent": "1.1",
+                } for n in range(first, first + 60)]
+            else:
+                codes = [s[2:] for s in url.split("q=")[1].split(",")]
+                requested.extend(codes)
+                response.content = "".join(self.tencent_hk_line(code) for code in codes).encode("gbk")
+            return response
+
+        with (
+            mock.patch.object(server, "now_cn", return_value=now),
+            mock.patch.object(server, "_fetch_eastmoney_dynamic_rows", return_value=([], {})),
+            mock.patch.object(server, "market_data_get_with_retry", side_effect=fetch),
+            mock.patch.object(server, "_save_dynamic_market_cache"),
+        ):
+            selected, coverage = server.load_dynamic_market_pool("hk")
+        self.assertEqual(sorted(requested), [f"{n:05d}" for n in range(91, 301)])
+        self.assertEqual(coverage["hk_quote_recovered_symbols"], 210)
+        self.assertEqual(coverage["hk_quote_batches_completed"], 4)
+        self.assertEqual(len({r["symbol"] for r in selected}), 200)
+        self.assertTrue(server._dynamic_market_discovery_is_live_complete(coverage, "hk"))
+        row = next(r for r in coverage["recall_manifest"] if r["source"] == "tencent_hk_market")
+        metrics = row["recall_metrics"]
+        self.assertEqual(metrics["price"], 12)
+        self.assertEqual(metrics["amount"], 4_200_000)
+        self.assertEqual(metrics["source_ticktime"], "2026/12/17 10:03:00")
+        self.assertEqual(metrics["market_cap"], 1_200_000_000)
+        self.assertEqual(metrics["market_cap_source_field"], "qt[45]")
+        errors = []
+        _append_current_hk_liquidity_row_errors(row, "HK", errors)
+        self.assertEqual(errors, [])
+        metrics["total_shares"] *= 2
+        _append_current_hk_liquidity_row_errors(row, "HK", errors)
+        self.assertTrue(any("tencent_market_cap_evidence" in err for err in errors))
+
+    def test_hk_quote_recovery_rejects_wrong_security_clock_units_and_missing_cap(self):
+        for changes in (
+            {2: "00002"}, {63: "ETF"}, {75: "USD"}, {45: ""}, {45: "1200000000"},
+            {69: "50000000"}, {30: "09:48:00"}, {30: "2026/12/16 16:00:00"},
+            {30: "2026/12/17 10:10:00"}, {37: "nan"}, {37: "1000000"},
+        ):
+            with self.subTest(changes=changes):
+                self.assertEqual(server._tencent_hk_scan_quotes(
+                    self.tencent_hk_line("00001", changes), {"00001"}, "2026-12-17T10:04:18+08:00"
+                ), [])
+
+    def test_short_hk_morning_scan_uses_one_complete_backup_with_its_own_clocks(self):
+        now = dt.datetime.fromisoformat("2026-12-17T09:49:15+08:00")
+        stamp = int((now - dt.timedelta(minutes=1)).timestamp())
+        requests = []
+
+        def fetch(url, **kwargs):
+            params = kwargs["params"]
+            requests.append((url, params["fs"]))
+            first = (params["pn"] - 1) * 100 + 1
+            delayed = url == server.EASTMONEY_DELAYED_URL
+            rows = []
+            for number in range(first, first + 100):
+                row = eastmoney_hk_fixture_row(
+                    number,
+                    stamp - 900 if delayed else stamp,
+                    amount=1_000_000 if delayed and number >= 200 else 3_000_000,
+                )
+                if not delayed and number == 1:
+                    row["f13"] = 105  # out-of-market row cannot complete an HK pool
+                if not delayed and number == 2:
+                    row["f26"] = "20261216"  # IPO
+                if not delayed and number == 3:
+                    row["f20"] = None  # must not borrow the delayed row's market cap
+                if not delayed and number == 4:
+                    row["f124"] = stamp - 86400
+                rows.append(row)
+            return eastmoney_page_response(rows)
+
+        with (
+            mock.patch.object(server, "now_cn", return_value=now),
+            mock.patch.object(server, "market_data_get_with_retry", side_effect=fetch),
+            mock.patch.object(server, "_fetch_sina_hk_dynamic_rows") as sina,
+            mock.patch.object(server, "_save_dynamic_market_cache") as save,
+        ):
+            selected, coverage = server.load_dynamic_market_pool("hk")
+        sina.assert_not_called()
+        save.assert_called_once()
+        self.assertEqual({fs for _, fs in requests}, {"m:128+t:3,m:128+t:4"})
+        self.assertEqual([s["recall_selected_size"] for s in coverage["discovery_attempts"]], [199, 200])
+        self.assertTrue(server._dynamic_market_discovery_is_live_complete(coverage, "hk"))
+        self.assertEqual(coverage["selected_source_fresh_count"], 200)
+        codes = {row["symbol"] for row in selected}
+        self.assertEqual(len(codes), 200)
+        self.assertFalse({"0001.HK", "0002.HK", "0003.HK", "0004.HK"} & codes)
+        errors = []
+        for row in coverage["recall_manifest"]:
+            self.assertEqual(row["source"], "eastmoney_push2_hk_market")
+            self.assertEqual(row["listing_history_eligibility"]["source_url"], server.EASTMONEY_HK_BACKUP_URL)
+            self.assertEqual(row["recall_metrics"]["source_timestamp"], stamp)
+            self.assertEqual(row["recall_metrics"]["market_cap_source_field"], "f20")
+            self.assertEqual(row["recall_metrics"]["liquidity_admission"], "intraday_scaled")
+            _append_current_hk_liquidity_row_errors(row, row["symbol"], errors)
+        self.assertEqual(errors, [])
+
+    def test_incomplete_hk_backup_never_certifies_partial_or_stale_membership(self):
+        now = dt.datetime.fromisoformat("2026-12-17T10:04:18+08:00")
+        for case in ("partial", "stale", "one_old_row"):
+            rows = [{
+                "symbol": f"{index:04}.HK", "name": f"Company {index}",
+                "observed_at": now.isoformat(), "source": "eastmoney_push2_hk_market",
+                "recall_routes": ["liquidity"],
+                "recall_metrics": {"amount": 50_000_000, "source_timestamp": int(now.timestamp()) - (86400 if case == "stale" else 0)},
+            } for index in range(1, 211)]
+            if case == "one_old_row":
+                rows[0]["recall_metrics"].update({"amount": 900_000_000, "source_timestamp": int(now.timestamp()) - 86400})
+            with (
+                self.subTest(case=case),
+                mock.patch.object(server, "_fetch_eastmoney_dynamic_rows", side_effect=[
+                    ([], {}), (rows, {"discovery_pagination_complete": case != "partial"}),
+                ]) as eastmoney,
+                mock.patch.object(server, "_fetch_sina_hk_dynamic_rows", return_value=([], {})),
+                mock.patch.object(server, "_load_dynamic_market_cache", return_value=None),
+                mock.patch.object(server, "_save_dynamic_market_cache") as save,
+            ):
+                selected, coverage = server.load_dynamic_market_pool("hk", as_of=now)
+                self.assertEqual(selected, [])
+                self.assertFalse(coverage["discovery_pagination_complete"])
+                self.assertEqual(len(coverage["discovery_attempts"]), 3)
+                if case == "one_old_row":
+                    self.assertEqual(coverage["discovery_attempts"][1]["eligible_discovery_size"], 209)
+                self.assertEqual(eastmoney.call_args_list[0].kwargs["deadline"], eastmoney.call_args_list[1].kwargs["deadline"])
+                save.assert_not_called()
+
+    def test_publishing_short_hk_scan_fails_during_generation_without_overwriting_latest(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(server, "PICKS", pathlib.Path(folder)),
+            mock.patch.object(server, "find_hot_pool", return_value=("2026-12-16", [])),
+            mock.patch.object(server, "load_broad_market_pool", return_value=[]),
+            mock.patch.object(server, "cached_a_share_pool", return_value=[]),
+            mock.patch.object(server, "index_quotes", return_value={}),
+            mock.patch.object(server, "industry_heat", return_value={}),
+            mock.patch.object(server, "score_candidates", return_value={"candidates": []}),
+            mock.patch.object(server, "make_decision", return_value={}),
+            mock.patch.object(server, "load_dynamic_market_pool", return_value=(
+                [{}] * 199, {"discovery_attempts": [{"eligible_discovery_size": 199}]}
+            )) as load,
+            mock.patch.object(server, "score_serenity_candidates") as score,
+        ):
+            latest = server.PICKS / "latest.json"
+            latest.write_text("previous verified snapshot")
+            with self.assertRaisesRegex(RuntimeError, "199/200.*eligible_discovery_size"):
+                server.run_selector("2026-12-17", force=True, for_publication=True)
+            self.assertEqual(latest.read_text(), "previous verified snapshot")
+            score.assert_not_called()
+            load.assert_called_once_with("hk")
+
     def test_live_quote_freshness_uses_finished_clock_after_seven_minute_retry(self):
         start = dt.datetime.fromisoformat("2026-09-10T22:00:00+08:00")
         finished = start + dt.timedelta(minutes=7)

@@ -141,6 +141,9 @@ HK_STANDARD_MIN_AMOUNT_HKD = 20_000_000
 HK_INTRADAY_MIN_AMOUNT_HKD = 2_000_000
 HK_INTRADAY_MIN_MARKET_CAP_HKD = 1_000_000_000
 HK_ADAPTIVE_LIQUIDITY_MAX_PAGE = 6
+EASTMONEY_DELAYED_URL = "https://push2delay.eastmoney.com/api/qt/clist/get"
+EASTMONEY_HK_BACKUP_URL = "https://push2.eastmoney.com/api/qt/clist/get"
+EASTMONEY_DISCOVERY_SECONDS = 75
 DYNAMIC_MARKET_ORIGIN = "dynamic_market_snapshot"
 DYNAMIC_MARKET_CACHE_ORIGIN = "dynamic_market_snapshot_cache"
 A_SHARE_BOARD_TARGETS = {
@@ -1325,7 +1328,16 @@ def _listing_history_eligibility(candidate: dict, market_key: str) -> dict:
         expected = expected_quote_session(market_key, anchor)
         # Old listings need no expensive multi-decade calendar enumeration.
         count = len(session_dates(market_key, listing, expected)) if 0 <= (expected - listing).days <= 120 else 32 if listing < expected else 0
-        return {**result, "status": "INSUFFICIENT_HISTORY" if count < 32 else "ELIGIBLE", "listing_date": listing.isoformat(), "available_sessions": count, "source": metrics.get("listing_date_source") or candidate.get("source"), "source_field": "f26", "source_url": "https://push2delay.eastmoney.com/api/qt/clist/get"}
+        source = metrics.get("listing_date_source") or candidate.get("source")
+        return {
+            **result,
+            "status": "INSUFFICIENT_HISTORY" if count < 32 else "ELIGIBLE",
+            "listing_date": listing.isoformat(),
+            "available_sessions": count,
+            "source": source,
+            "source_field": "f26",
+            "source_url": EASTMONEY_HK_BACKUP_URL if source == "eastmoney_push2_hk_market" else EASTMONEY_DELAYED_URL,
+        }
     except (ValueError, TypeError, OverflowError):
         return result
 
@@ -1498,6 +1510,70 @@ def _dynamic_us_candidate(item: dict, query_route: str, observed_at: str) -> tup
     }, None
 
 
+def _tencent_hk_scan_quotes(raw: str, codes: set[str], observed_at: str) -> list[dict]:
+    """Only admit complete Tencent quotes for symbols in the current Sina rankings."""
+    candidates = []
+    for line in raw.split(";"):
+        key, _, payload = line.strip().partition('="')
+        fields = payload.rstrip('"').split("~")
+        if len(fields) <= 75 or fields[0] != "100":
+            continue
+        code = fields[2]
+        if code not in codes or key != "v_hk" + code or fields[63] != "GP" or fields[75] != "HKD":
+            continue
+        # Tencent HK field 45 is total market cap in HKD 100 millions,
+        # rounded to 4 decimals. Field 44 is float cap, never a substitute.
+        cap = (nullable_float(fields[45]) or 0) * 100_000_000
+        shares = nullable_float(fields[69]) or 0
+        price = nullable_float(fields[3]) or 0
+        if not (shares > 0 and cap > 0 and math.isclose(price * shares, cap, rel_tol=0, abs_tol=5_000.01)):
+            continue
+        if any(nullable_float(fields[i]) is None for i in (32, 36, 37)):
+            continue
+        item = {
+            "symbol": code, "name": fields[1], "lasttrade": price,
+            "volume": fields[36], "amount": fields[37], "changepercent": fields[32],
+            "ticktime": fields[30], "market_cap": cap, "pe_ratio": fields[39],
+        }
+        candidate, _ = _dynamic_hk_candidate(item, "liquidity", observed_at)
+        if not candidate or not candidate["recall_metrics"]["liquidity_intraday_scaling_eligible"]:
+            continue
+        candidate["source"] = "tencent_hk_market"
+        candidate["sources"] = ["sina_hk_market", "tencent_hk_market"]
+        candidate["reason"] = "新浪港股榜单内证券，按腾讯港币行情及总股本复核"
+        candidate["recall_metrics"].update({
+            "market_cap_source_field": "qt[45]",
+            "total_shares": shares,
+            "market_cap_hundred_million_hkd": safe_float(fields[45]),
+        })
+        candidates.append(candidate)
+    return candidates
+
+
+def _recover_hk_intraday_quotes(codes: list[str]) -> tuple[list[dict], int]:
+    # At most six batches, two waves, no unbounded retries.
+    def fetch(batch: list[str]) -> list[dict]:
+        response = market_data_get_with_retry(
+            "https://qt.gtimg.cn/q=" + ",".join("hk" + code for code in batch),
+            headers={"User-Agent": UA, "Referer": "https://gu.qq.com/"},
+            timeout=(2, 4), retry_attempts=1,
+        )
+        return _tencent_hk_scan_quotes(
+            response.content.decode("gbk", "replace"), set(batch), now_cn().isoformat(timespec="seconds")
+        )
+
+    rows = []
+    completed = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
+        for future in [executor.submit(fetch, codes[i:i + 60]) for i in range(0, len(codes), 60)]:
+            try:
+                rows.extend(future.result())
+                completed += 1
+            except (OSError, ValueError, requests.RequestException):
+                continue
+    return rows, completed
+
+
 def _fetch_sina_hk_dynamic_rows() -> tuple[list[dict], dict]:
     url = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHKStockData"
     count_url = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHKStockCount"
@@ -1553,6 +1629,7 @@ def _fetch_sina_hk_dynamic_rows() -> tuple[list[dict], dict]:
 
     raw_rows.sort(key=lambda pair: (str(pair[0].get("symbol") or ""), pair[1]))
     rows: list[dict] = []
+    missing_cap: dict[str, float] = {}
     excluded: dict[str, int] = {}
     for item, route in raw_rows:
         candidate, reason = _dynamic_hk_candidate(item, route, observed_at)
@@ -1560,15 +1637,40 @@ def _fetch_sina_hk_dynamic_rows() -> tuple[list[dict], dict]:
             rows.append(candidate)
         elif reason:
             excluded[reason] = excluded.get(reason, 0) + 1
+            if reason == "liquidity" and not safe_float(item.get("market_cap")):
+                code, amount = str(item.get("symbol") or ""), safe_float(item.get("amount"))
+                if (re.fullmatch(r"0\d{4}", code) and HK_INTRADAY_MIN_AMOUNT_HKD <= amount < HK_STANDARD_MIN_AMOUNT_HKD
+                        and _hk_intraday_liquidity_policy(item.get("ticktime"), observed_at)["liquidity_intraday_scaling_eligible"]):
+                    missing_cap[code] = max(amount, missing_cap.get(code, 0))
+
+    # During early trading Sina often omits total capitalisation. Never attach
+    # an unrelated cap or a new clock to the old quote. Reprice the whole row.
+    existing = {row["symbol"] for row in rows}
+    if missing_cap:
+        existing.difference_update(_dynamic_source_time_coverage(rows, "hk")["selected_source_stale_symbols"])
+    batches = completed_batches = added = 0
+    if len(existing) < DYNAMIC_MARKET_MIN_ELIGIBLE["hk"] and missing_cap:
+        codes = sorted(
+            (code for code in missing_cap if canonical_dynamic_market_symbol(code, "hk") not in existing),
+            key=lambda code: (-missing_cap[code], code),
+        )[:360]
+        batches = math.ceil(len(codes) / 60)
+        recovered, completed_batches = _recover_hk_intraday_quotes(codes)
+        rows.extend(recovered)
+        added = len({row["symbol"] for row in recovered})
     return rows, {
-        "discovery_source": "Sina Finance HK public market rankings",
+        "discovery_source": "Sina Finance HK public market rankings" + (" + Tencent HK quotes" if batches else ""),
+        "hk_quote_batches_requested": batches,
+        "hk_quote_batches_completed": completed_batches,
+        "hk_quote_recovered_symbols": added,
         "discovery_retrieved_at": observed_at,
         "discovery_source_as_of": None,
         "discovery_reported_total": reported_total,
         "discovery_requested_pages": len(jobs),
         "discovery_completed_pages": completed,
         "discovery_pagination_complete": (
-            completed == len(jobs) and _dynamic_page_signatures_are_unique(page_signatures)
+            completed == len(jobs) and completed_batches == batches
+            and _dynamic_page_signatures_are_unique(page_signatures)
         ),
         "discovery_page_signatures_unique": _dynamic_page_signatures_are_unique(page_signatures),
         "raw_discovery_size": len(raw_rows),
@@ -1679,6 +1781,8 @@ def _eastmoney_dynamic_candidate(
     if timestamp <= 0 or not 2000 <= source_moment.year <= 2100:
         return None, "invalid_source_timestamp", None
     if market_key == "hk":
+        if str(item.get("f13")) != "128":
+            return None, "invalid_hk_market", timestamp
         normalized = {
             "symbol": item.get("f12"),
             "name": item.get("f14"),
@@ -1743,9 +1847,13 @@ def _eastmoney_dynamic_candidate(
     return candidate, reason, timestamp
 
 
-def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
-    """Fetch a bounded common-equity cross-section from Eastmoney's delay host."""
+def _fetch_eastmoney_dynamic_rows(
+    market_key: str, *, hk_backup: bool = False, deadline: float | None = None
+) -> tuple[list[dict], dict]:
+    """Scan one Eastmoney endpoint. Never splice ranking pages from different clocks."""
 
+    if hk_backup and market_key != "hk":
+        raise ValueError("only HK has a secondary Eastmoney endpoint")
     if market_key == "hk":
         market_filter = "m:128+t:3,m:128+t:4"
     elif market_key == "us":
@@ -1766,7 +1874,7 @@ def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
     jobs = [(route, field, order, page) for route, field, order in routes for page in (1, 2)]
     observed_at = now_cn().isoformat(timespec="seconds")
     fields = "f2,f3,f5,f6,f8,f9,f10,f12,f13,f14,f20,f21,f23,f24,f25,f26,f62,f115,f124"
-    discovery_deadline = time.monotonic() + 75
+    discovery_deadline = deadline if deadline is not None else time.monotonic() + EASTMONEY_DISCOVERY_SECONDS
     raw_rows: list[tuple[dict, str]] = []
     completed = 0
     reported_totals: list[int] = []
@@ -1778,7 +1886,7 @@ def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
         if remaining <= 0:
             raise TimeoutError("bounded discovery deadline exhausted")
         response = market_data_get_with_retry(
-            "https://push2delay.eastmoney.com/api/qt/clist/get",
+            EASTMONEY_HK_BACKUP_URL if hk_backup else EASTMONEY_DELAYED_URL,
             params={
                 "pn": page,
                 "pz": 100,
@@ -1845,7 +1953,9 @@ def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
             candidate, _reason, _timestamp = _eastmoney_dynamic_candidate(
                 item, route, market_key, observed_at
             )
-            if candidate and candidate.get("symbol") and _listing_history_eligibility(candidate, market_key)["status"] != "INSUFFICIENT_HISTORY":
+            if (candidate and candidate.get("symbol")
+                    and security_identity.assess_security(candidate, market_key)["eligible"]
+                    and _listing_history_eligibility(candidate, market_key)["status"] != "INSUFFICIENT_HISTORY"):
                 valid[str(candidate["symbol"])] = candidate
         # New liquidity pages must add usable source observations, not old
         # timestamps that happen to make the cardinality look sufficient.
@@ -1892,6 +2002,11 @@ def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
         if timestamp:
             source_times.append(timestamp)
         if candidate:
+            if hk_backup:
+                candidate["source"] = "eastmoney_push2_hk_market"
+                candidate["reason"] = "港股备用行情按成交、活跃度、动量、回踩和规模动态召回"
+                if candidate["recall_metrics"].get("listing_date"):
+                    candidate["recall_metrics"]["listing_date_source"] = candidate["source"]
             rows.append(candidate)
         elif reason:
             excluded[reason] = excluded.get(reason, 0) + 1
@@ -1907,7 +2022,10 @@ def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
         else None
     )
     return rows, {
-        "discovery_source": "Eastmoney delayed common-equity cross-section",
+        "discovery_source": (
+            "Eastmoney push2 HK common-equity cross-section"
+            if hk_backup else "Eastmoney delayed common-equity cross-section"
+        ),
         "discovery_retrieved_at": observed_at,
         "discovery_source_as_of": source_as_of,
         "discovery_reported_total": max(reported_totals) if reported_totals else None,
@@ -1917,7 +2035,7 @@ def _fetch_eastmoney_dynamic_rows(market_key: str) -> tuple[list[dict], dict]:
         "discovery_base_completed_pages": base_completed_pages,
         "discovery_retried_pages": retried_pages,
         "discovery_failed_base_pages": [{"route": job[0], "page": job[3]} for job in pending_jobs],
-        "discovery_budget_seconds": 75,
+        "discovery_budget_seconds": EASTMONEY_DISCOVERY_SECONDS,
         "discovery_budget_exhausted": time.monotonic() >= discovery_deadline,
         "discovery_adaptive_requested_pages": adaptive_requested_pages,
         "discovery_adaptive_completed_pages": adaptive_completed_pages,
@@ -1988,6 +2106,10 @@ def _merge_dynamic_market_rows(rows: list[dict], market_key: str) -> list[dict]:
             current["observed_at"] = candidate.get("observed_at")
             current_metrics = current["recall_metrics"]
         for key, value in (candidate.get("recall_metrics") or {}).items():
+            if market_key == "hk" and key not in {"listing_date", "listing_date_source"}:
+                # A lower-priority provider's cap, clock or turnover must not
+                # be attached to an already selected HK observation.
+                continue
             if current_metrics.get(key) in (None, "", 0) and value not in (None, "", 0):
                 current_metrics[key] = value
     result = list(merged.values())
@@ -2282,7 +2404,8 @@ def _load_dynamic_market_cache(
         row["candidate_lineage"] = lineage
     cached_coverage = dict(coverage)
     source_time_coverage = _dynamic_source_time_coverage(cached_rows, market_key, as_of=as_of)
-    if source_time_coverage.get("selected_source_fresh_coverage", 0.0) < DYNAMIC_MARKET_MIN_SCORE_COVERAGE:
+    if (market_key == "hk" and source_time_coverage["selected_source_fresh_count"] != target
+            or source_time_coverage.get("selected_source_fresh_coverage", 0.0) < DYNAMIC_MARKET_MIN_SCORE_COVERAGE):
         return None
     cached_coverage.update(
         {
@@ -2346,7 +2469,12 @@ def _select_fresh_dynamic_pool(rows: list[dict], market_key: str, *, as_of=None)
     stale = set(chronology["selected_source_stale_symbols"])
     fresh_rows = [row for row in merged if row["symbol"] not in stale]
     fresh_selected, fresh_coverage = select_dynamic_market_pool(fresh_rows, market_key)
-    if fresh_coverage["eligible_discovery_size"] >= DYNAMIC_MARKET_MIN_ELIGIBLE[market_key] and fresh_coverage["recall_shortfall"] == 0:
+    # HK recovery must be triggered by a short fresh pool. Never let an old
+    # ranking row turn 209 eligible current observations into an apparent 210.
+    if market_key == "hk" or (
+        fresh_coverage["eligible_discovery_size"] >= DYNAMIC_MARKET_MIN_ELIGIBLE[market_key]
+        and fresh_coverage["recall_shortfall"] == 0
+    ):
         fresh_coverage["discovery_stale_excluded_count"] = len(stale)
         fresh_coverage["discovery_stale_excluded_symbols"] = sorted(stale)
         return fresh_selected, fresh_coverage
@@ -2360,40 +2488,64 @@ def load_dynamic_market_pool(
     if market_key not in {"hk", "us"}:
         raise ValueError(f"unsupported dynamic market: {market_key}")
 
-    directory = _us_security_directory((as_of or now_cn()).date().isoformat()) if market_key == "us" else {}
-    attempts: list[tuple[list[dict], dict]] = []
-    primary_rows, primary_discovery = _fetch_eastmoney_dynamic_rows(market_key)
-    if market_key == "us":
-        _attach_security_directory(primary_rows, directory)
-        primary_discovery["security_directory_status"] = "AVAILABLE" if directory else "UNAVAILABLE_NAME_SCREEN_ONLY"
-    attempts.append((primary_rows, primary_discovery))
-    for rows, discovery in attempts:
+    attempts: list[dict] = []
+
+    def live_pool(rows: list[dict], discovery: dict) -> tuple[list[dict], dict] | None:
         selected, coverage = _select_fresh_dynamic_pool(rows, market_key, as_of=as_of)
         coverage = _complete_dynamic_market_coverage(
             selected, coverage, discovery, market_key, as_of=as_of
         )
-        live_complete = _dynamic_market_discovery_is_live_complete(coverage, market_key)
-        if live_complete:
-            _save_dynamic_market_cache(market_key, selected, coverage)
-            return selected, coverage
+        if market_key == "hk":
+            attempts.append({
+                key: coverage.get(key) for key in (
+                    "discovery_source", "discovery_completed_pages", "discovery_requested_pages",
+                    "discovery_pagination_complete", "discovery_source_as_of", "eligible_discovery_size",
+                    "recall_selected_size", "selected_source_fresh_count", "excluded_counts",
+                    "admission_excluded_count", "discovery_budget_exhausted", "discovery_stale_excluded_count",
+                    "hk_quote_batches_requested", "hk_quote_batches_completed", "hk_quote_recovered_symbols",
+                )
+            })
+            coverage["discovery_attempts"] = attempts
+        if not _dynamic_market_discovery_is_live_complete(coverage, market_key):
+            return None
+        _save_dynamic_market_cache(market_key, selected, coverage)
+        return selected, coverage
+
+    directory = _us_security_directory((as_of or now_cn()).date().isoformat()) if market_key == "us" else {}
+    deadline = time.monotonic() + EASTMONEY_DISCOVERY_SECONDS
+    primary_rows, primary_discovery = _fetch_eastmoney_dynamic_rows(market_key, deadline=deadline)
+    if market_key == "us":
+        _attach_security_directory(primary_rows, directory)
+        primary_discovery["security_directory_status"] = "AVAILABLE" if directory else "UNAVAILABLE_NAME_SCREEN_ONLY"
+    result = live_pool(primary_rows, primary_discovery)
+    if result is not None:
+        return result
+
+    # Near the open the delayed feed may not yet show enough turnover. Sina
+    # frequently lacks the total-cap evidence required for intraday admission.
+    # Attempt a complete second scan using its own f124, f20 and page checks
+    # within the original deadline. An incomplete scan cannot certify a pool.
+    if market_key == "hk" and time.monotonic() < deadline:
+        backup_rows, backup_discovery = _fetch_eastmoney_dynamic_rows(
+            "hk", hk_backup=True, deadline=deadline
+        )
+        result = live_pool(backup_rows, backup_discovery)
+        if result is not None:
+            return result
 
     sina_rows, sina_discovery = (
         _fetch_sina_hk_dynamic_rows() if market_key == "hk" else _fetch_sina_us_dynamic_rows()
     )
     if market_key == "us":
         _attach_security_directory(sina_rows, directory)
-    selected, coverage = _select_fresh_dynamic_pool(sina_rows, market_key, as_of=as_of)
-    coverage = _complete_dynamic_market_coverage(
-        selected, coverage, sina_discovery, market_key, as_of=as_of
-    )
-    live_complete = _dynamic_market_discovery_is_live_complete(coverage, market_key)
-    if live_complete:
-        _save_dynamic_market_cache(market_key, selected, coverage)
-        return selected, coverage
+    result = live_pool(sina_rows, sina_discovery)
+    if result is not None:
+        return result
 
-    primary_rows, primary_discovery = attempts[0]
     combined_rows = [*primary_rows, *sina_rows]
     selected, coverage = _select_fresh_dynamic_pool(combined_rows, market_key, as_of=as_of)
+    if attempts:
+        coverage["discovery_attempts"] = attempts
     coverage.update(
         {
             "discovery_source": "Eastmoney delayed + Sina Finance partial fallback",
@@ -2422,6 +2574,8 @@ def load_dynamic_market_pool(
     cached = _load_dynamic_market_cache(market_key, as_of=as_of)
     if cached is not None:
         cached_rows, cached_coverage = cached
+        if attempts:
+            cached_coverage["discovery_attempts"] = attempts
         cached_coverage["live_discovery_failure"] = {
             "completed_pages": coverage.get("discovery_completed_pages"),
             "requested_pages": coverage.get("discovery_requested_pages"),
@@ -8943,7 +9097,9 @@ def make_decision(candidates: list[dict], market: dict, pool_health: dict | None
     }
 
 
-def run_selector(date_text: str | None = None, force: bool = False) -> dict:
+def run_selector(
+    date_text: str | None = None, force: bool = False, *, for_publication: bool = False,
+) -> dict:
     target_day = dt.date.fromisoformat(date_text) if date_text else default_target_date()
     signal_day = default_signal_date(target_day)
     generated_at = now_cn()
@@ -9006,6 +9162,13 @@ def run_selector(date_text: str | None = None, force: bool = False) -> dict:
     # Do not reuse the pre-HK clock for later US observations. The run identity
     # remains generated_at; feature_cutoff_at below freezes completed evidence.
     hk_universe, hk_recall = load_dynamic_market_pool("hk")
+    if for_publication and len(hk_universe) != HK_RECALL_TARGET:
+        # Fail inside the existing generation retry loop, before an unusable
+        # snapshot can replace latest.json or start expensive settlement.
+        raise RuntimeError(
+            f"HK universe incomplete: {len(hk_universe)}/{HK_RECALL_TARGET}; "
+            f"discovery_attempts={json.dumps(hk_recall.get('discovery_attempts', []), ensure_ascii=False)}"
+        )
     us_universe, us_recall = load_dynamic_market_pool("us")
     hk_scored = score_serenity_candidates("hk", hk_universe)
     us_scored = score_serenity_candidates("us", us_universe)
@@ -9439,7 +9602,9 @@ def main() -> None:
     parser.add_argument("--force", action="store_true", help="Ignore cache.")
     args = parser.parse_args()
     if args.once:
-        snapshot = run_selector(args.date, force=args.force)
+        snapshot = run_selector(
+            args.date, force=args.force, for_publication=bool(os.environ.get("GENERATION_ATTEMPT"))
+        )
         if args.quiet:
             print(
                 json.dumps(
