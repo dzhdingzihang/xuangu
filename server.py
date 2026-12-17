@@ -971,6 +971,8 @@ def _parse_dynamic_source_timestamp(value, market_key: str) -> int | None:
     """Return an epoch only for explicit, timezone-aware provider timestamps."""
 
     if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if isinstance(value, float) and not math.isfinite(value):
+            return None
         timestamp = int(value)
         return timestamp if timestamp > 0 else None
     text = str(value or "").strip()
@@ -1022,6 +1024,10 @@ def _hk_exchange_clock(value: dt.datetime) -> dict | None:
     local_anchor = anchor.astimezone(timezone)
     session_date = local_anchor.date()
     session_label = session_date.isoformat()
+    # Feeds sometimes report the Unix epoch for suspended securities.
+    # is_session raises for dates beyond the exchange calendar's span.
+    if not calendar.first_session.date() <= session_date <= calendar.last_session.date():
+        return None
     if not calendar.is_session(session_label):
         return None
     session_open = _exchange_calendar_datetime(calendar.session_open(session_label))
@@ -9097,6 +9103,21 @@ def make_decision(candidates: list[dict], market: dict, pool_health: dict | None
     }
 
 
+def _require_publication_pool(market: str, rows: list[dict], coverage: dict) -> None:
+    """Fail inside the workflow retry loop before a short pool replaces latest.json."""
+    target = {"a_share": A_SHARE_RECALL_TARGET, "hk": HK_RECALL_TARGET, "us": US_RECALL_TARGET}[market]
+    if len(rows) == target:
+        return
+    diagnostic = {key: coverage[key] for key in (
+        "discovery_attempts", "discovery_source", "discovery_completed_pages",
+        "discovery_requested_pages", "eligible_discovery_size", "board_shortfalls", "route_shortfalls",
+    ) if key in coverage}
+    raise RuntimeError(
+        f"{market.upper()} universe incomplete: {len(rows)}/{target}; "
+        f"coverage={json.dumps(diagnostic, ensure_ascii=False)}"
+    )
+
+
 def run_selector(
     date_text: str | None = None, force: bool = False, *, for_publication: bool = False,
 ) -> dict:
@@ -9139,6 +9160,8 @@ def run_selector(
         discovered_rows,
         target=A_SHARE_RECALL_TARGET,
     )
+    if for_publication:
+        _require_publication_pool("a_share", hot_rows, recall_coverage)
     market = index_quotes()
     industries = industry_heat()
     scored = score_candidates(hot_date, hot_rows, market)
@@ -9162,14 +9185,11 @@ def run_selector(
     # Do not reuse the pre-HK clock for later US observations. The run identity
     # remains generated_at; feature_cutoff_at below freezes completed evidence.
     hk_universe, hk_recall = load_dynamic_market_pool("hk")
-    if for_publication and len(hk_universe) != HK_RECALL_TARGET:
-        # Fail inside the existing generation retry loop, before an unusable
-        # snapshot can replace latest.json or start expensive settlement.
-        raise RuntimeError(
-            f"HK universe incomplete: {len(hk_universe)}/{HK_RECALL_TARGET}; "
-            f"discovery_attempts={json.dumps(hk_recall.get('discovery_attempts', []), ensure_ascii=False)}"
-        )
+    if for_publication:
+        _require_publication_pool("hk", hk_universe, hk_recall)
     us_universe, us_recall = load_dynamic_market_pool("us")
+    if for_publication:
+        _require_publication_pool("us", us_universe, us_recall)
     hk_scored = score_serenity_candidates("hk", hk_universe)
     us_scored = score_serenity_candidates("us", us_universe)
     market_observation_cutoff = now_cn()

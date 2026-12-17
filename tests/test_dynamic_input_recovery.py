@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 import server
-from scripts.validate_snapshot import _append_current_hk_liquidity_row_errors
+from scripts.validate_snapshot import _append_current_hk_liquidity_row_errors, _xhkg_exchange_clock
 from tests.test_selector_v2 import eastmoney_hk_fixture_row, eastmoney_page_response, fixture_kline
 
 
@@ -162,29 +162,63 @@ class DynamicInputRecoveryTests(unittest.TestCase):
                 self.assertEqual(eastmoney.call_args_list[0].kwargs["deadline"], eastmoney.call_args_list[1].kwargs["deadline"])
                 save.assert_not_called()
 
-    def test_publishing_short_hk_scan_fails_during_generation_without_overwriting_latest(self):
-        with (
-            tempfile.TemporaryDirectory() as folder,
-            mock.patch.object(server, "PICKS", pathlib.Path(folder)),
-            mock.patch.object(server, "find_hot_pool", return_value=("2026-12-16", [])),
-            mock.patch.object(server, "load_broad_market_pool", return_value=[]),
-            mock.patch.object(server, "cached_a_share_pool", return_value=[]),
-            mock.patch.object(server, "index_quotes", return_value={}),
-            mock.patch.object(server, "industry_heat", return_value={}),
-            mock.patch.object(server, "score_candidates", return_value={"candidates": []}),
-            mock.patch.object(server, "make_decision", return_value={}),
-            mock.patch.object(server, "load_dynamic_market_pool", return_value=(
-                [{}] * 199, {"discovery_attempts": [{"eligible_discovery_size": 199}]}
-            )) as load,
-            mock.patch.object(server, "score_serenity_candidates") as score,
+    def test_bad_hk_clock_is_excluded_without_losing_healthy_rows(self):
+        now = dt.datetime.fromisoformat("2026-12-17T10:04:18+08:00")
+        quote = {"name": "HK Company", "lasttrade": 10, "amount": 31_000_000, "volume": 3_100_000}
+        ticks = ["1970/01/01 08:00:01", 1, "2100-01-05 10:01:00", float("inf"), float("nan"),
+                 "2026/12/17 10:03:00"]
+        rows = []
+        for i, tick in enumerate(ticks, 1):
+            row, _ = server._dynamic_hk_candidate(
+                {**quote, "symbol": f"{i:05d}", "ticktime": tick}, "liquidity", now.isoformat()
+            )
+            if row:
+                rows.append(row)
+        selected, _ = server._select_fresh_dynamic_pool(rows, "hk", as_of=now)
+        self.assertEqual([row["symbol"] for row in selected], ["0006.HK"])
+        for clock in (dt.datetime.fromtimestamp(1, dt.timezone.utc), now.replace(year=2100)):
+            self.assertIsNone(_xhkg_exchange_clock(clock))
+            self.assertIsNone(server._hk_exchange_clock(clock))
+        self.assertFalse(server._hk_intraday_liquidity_policy(
+            "1970/01/01 08:00:01", now.isoformat()
+        )["liquidity_intraday_scaling_eligible"])
+
+    def test_incomplete_market_retries_before_scoring_and_preserves_last_publication(self):
+        for market, expected, calls in (
+            ("a_share", "A_SHARE universe incomplete: 299/300", []),
+            ("hk", "HK universe incomplete: 199/200.*eligible_discovery_size", [mock.call("hk")]),
+            ("us", "US universe incomplete: 299/300", [mock.call("hk"), mock.call("us")]),
         ):
-            latest = server.PICKS / "latest.json"
-            latest.write_text("previous verified snapshot")
-            with self.assertRaisesRegex(RuntimeError, "199/200.*eligible_discovery_size"):
-                server.run_selector("2026-12-17", force=True, for_publication=True)
-            self.assertEqual(latest.read_text(), "previous verified snapshot")
-            score.assert_not_called()
-            load.assert_called_once_with("hk")
+            size = 299 if market == "a_share" else 300
+            pools = {
+                "hk": ([{}] * (199 if market == "hk" else 200),
+                       {"discovery_attempts": [{"eligible_discovery_size": 199}]}),
+                "us": ([{}] * 299, {}),
+            }
+            with (
+                self.subTest(market=market),
+                tempfile.TemporaryDirectory() as folder,
+                mock.patch.object(server, "PICKS", pathlib.Path(folder)),
+                mock.patch.object(server, "find_hot_pool", return_value=("2026-12-16", [])),
+                mock.patch.object(server, "load_broad_market_pool", return_value=[{}] * 300),
+                mock.patch.object(server, "merge_candidate_pools", return_value=[]),
+                mock.patch.object(server, "select_diversified_a_share_pool", return_value=([{}] * size, {})),
+                mock.patch.object(server, "index_quotes", return_value={}),
+                mock.patch.object(server, "industry_heat", return_value={}),
+                mock.patch.object(server, "score_candidates", return_value={"candidates": []}) as score_a,
+                mock.patch.object(server, "make_decision", return_value={}),
+                mock.patch.object(server, "load_dynamic_market_pool", side_effect=pools.get) as load,
+                mock.patch.object(server, "score_serenity_candidates") as score,
+            ):
+                latest = server.PICKS / "latest.json"
+                latest.write_text("previous verified snapshot")
+                with self.assertRaisesRegex(RuntimeError, expected):
+                    server.run_selector("2026-12-17", force=True, for_publication=True)
+                self.assertEqual(latest.read_text(), "previous verified snapshot")
+                if market == "a_share":
+                    score_a.assert_not_called()
+                score.assert_not_called()
+                self.assertEqual(load.call_args_list, calls)
 
     def test_live_quote_freshness_uses_finished_clock_after_seven_minute_retry(self):
         start = dt.datetime.fromisoformat("2026-09-10T22:00:00+08:00")

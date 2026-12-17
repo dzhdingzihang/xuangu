@@ -1449,6 +1449,10 @@ def _xhkg_exchange_clock(reference: dt.datetime) -> dict | None:
     local_reference = reference.astimezone(DYNAMIC_MARKET_SOURCE_TIMEZONES["hk"])
     session_date = local_reference.date()
     session_label = session_date.isoformat()
+    # Feeds sometimes report the Unix epoch for suspended securities.
+    # is_session raises for dates beyond the exchange calendar's span.
+    if not _XHKG_CALENDAR.first_session.date() <= session_date <= _XHKG_CALENDAR.last_session.date():
+        return None
     if not _XHKG_CALENDAR.is_session(session_label):
         return None
     phase = quote_session_phase("hk", reference)
