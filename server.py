@@ -142,7 +142,8 @@ HK_INTRADAY_MIN_AMOUNT_HKD = 2_000_000
 HK_INTRADAY_MIN_MARKET_CAP_HKD = 1_000_000_000
 HK_ADAPTIVE_LIQUIDITY_MAX_PAGE = 6
 EASTMONEY_DELAYED_URL = "https://push2delay.eastmoney.com/api/qt/clist/get"
-EASTMONEY_HK_BACKUP_URL = "https://push2.eastmoney.com/api/qt/clist/get"
+EASTMONEY_BACKUP_URL = "https://push2.eastmoney.com/api/qt/clist/get"
+EASTMONEY_HK_BACKUP_URL = EASTMONEY_BACKUP_URL
 EASTMONEY_DISCOVERY_SECONDS = 75
 DYNAMIC_MARKET_ORIGIN = "dynamic_market_snapshot"
 DYNAMIC_MARKET_CACHE_ORIGIN = "dynamic_market_snapshot_cache"
@@ -1342,7 +1343,7 @@ def _listing_history_eligibility(candidate: dict, market_key: str) -> dict:
             "available_sessions": count,
             "source": source,
             "source_field": "f26",
-            "source_url": EASTMONEY_HK_BACKUP_URL if source == "eastmoney_push2_hk_market" else EASTMONEY_DELAYED_URL,
+            "source_url": EASTMONEY_BACKUP_URL if source == f"eastmoney_push2_{market_key}_market" else EASTMONEY_DELAYED_URL,
         }
     except (ValueError, TypeError, OverflowError):
         return result
@@ -1702,10 +1703,71 @@ def _dynamic_page_signatures_are_unique(signatures: dict[str, dict[int, tuple[st
     )
 
 
+def _tencent_us_scan_quotes(raw: str, requested: set[str], observed_at: str) -> dict[str, dict]:
+    """Use a complete USD print, including its own New York trading clock."""
+    quotes = {}
+    for line in raw.split(";"):
+        key, _, payload = line.strip().partition('="')
+        f = payload.rstrip('"').split("~")
+        if len(f) <= 62 or f[0] != "200" or f[35] != "USD" or f[56] != "GP":
+            continue
+        symbol, _, exchange = f[2].rpartition(".")
+        market = {"OQ": "NASDAQ", "N": "NYSE", "A": "AMEX"}.get(exchange)
+        if not market or symbol not in requested or key != "v_us" + symbol:
+            continue
+        timestamp = _parse_dynamic_source_timestamp(f[30], "us")
+        if not timestamp or not 946684800 <= timestamp < 4133980800:  # 2000–2100 UTC
+            continue
+        if any(nullable_float(f[i]) is None for i in (3, 32, 36, 37, 45, 62)):
+            continue
+        price, shares = float(f[3]), float(f[62])
+        cap = float(f[45]) * 100_000_000
+        # Field 45 is total market cap in USD 100 millions, not float cap.
+        # Allow for the quoted price's rounding, never a different currency.
+        if min(price, shares, cap, float(f[37])) <= 0 or not math.isclose(
+            price * shares, cap, rel_tol=0.005, abs_tol=5_000
+        ):
+            continue
+        quotes[symbol] = {
+            "symbol": symbol, "market": market, "price": price, "chg": f[32],
+            "volume": f[36], "mktcap": cap, "ticktime": timestamp, "pe": f[39],
+            "observed_at": observed_at, "total_shares": shares,
+        }
+    return quotes
+
+
+def _us_ranking_quotes(codes: list[str]) -> tuple[dict[str, dict], int]:
+    def fetch(batch):
+        response = market_data_get_with_retry(
+            "https://qt.gtimg.cn/q=" + ",".join("us" + symbol for symbol in batch),
+            headers={"User-Agent": UA, "Referer": "https://gu.qq.com/"},
+            timeout=(3, 6), retry_attempts=1,
+        )
+        return _tencent_us_scan_quotes(
+            response.content.decode("gbk", "replace"), set(batch), now_cn().isoformat(timespec="seconds")
+        )
+
+    quotes = {}
+    completed = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+        for future in [executor.submit(fetch, codes[i:i + 60]) for i in range(0, len(codes), 60)]:
+            try:
+                batch = future.result()
+            except (OSError, ValueError, requests.RequestException):
+                continue
+            if batch:
+                quotes.update(batch)
+                completed += 1
+    return quotes, completed
+
+
 def _fetch_sina_us_dynamic_rows() -> tuple[list[dict], dict]:
     url = "https://stock.finance.sina.com.cn/usstock/api/jsonp.php/IO.XSRV2.CallbackList['xuangu']/US_CategoryService.getList"
     queries = (("quality", "mktcap"), ("activity", "volume"), ("momentum", "chg"))
-    jobs = [(route, sort, page) for route, sort in queries for page in range(1, 16)]
+    # The service caps each page at 20. The first 15 pages per route
+    # overlap heavily and leave too few liquid names near the US open.
+    jobs = [(route, sort, page) for route, sort in queries
+            for page in range(1, 16 if route == "momentum" else 31)]
     observed_at = now_cn().isoformat(timespec="seconds")
     raw_rows: list[tuple[dict, str]] = []
     completed = 0
@@ -1718,7 +1780,7 @@ def _fetch_sina_us_dynamic_rows() -> tuple[list[dict], dict]:
             url,
             params={"page": page, "num": 20, "sort": sort, "asc": 0, "market": "", "id": ""},
             headers={"User-Agent": UA, "Referer": "https://finance.sina.com.cn/"},
-            timeout=15,
+            timeout=(3, 6), retry_attempts=2,
         )
         payload = _parse_sina_us_jsonp(response.text)
         if len(payload.get("data") or []) < 20:
@@ -1744,16 +1806,43 @@ def _fetch_sina_us_dynamic_rows() -> tuple[list[dict], dict]:
             raw_rows.extend((item, route) for item in page_rows)
 
     raw_rows.sort(key=lambda pair: (str(pair[0].get("symbol") or ""), pair[1]))
+    # Rankings provide membership, often with no trade timestamp. Verify
+    # each symbol independently, using a single provider for all live fields.
+    codes = list(dict.fromkeys(
+        str(item.get("symbol") or "").upper() for item, _ in raw_rows
+        if re.fullmatch(r"[A-Z][A-Z0-9]{0,9}", str(item.get("symbol") or "").upper())
+    ))
+    quotes, batches = _us_ranking_quotes(codes)
     rows: list[dict] = []
     excluded: dict[str, int] = {}
     for item, route in raw_rows:
-        candidate, reason = _dynamic_us_candidate(item, route, observed_at)
+        quote = quotes.get(str(item.get("symbol") or "").upper())
+        if quote and quote["market"] != str(item.get("market") or "").strip().upper():
+            excluded["exchange_mismatch"] = excluded.get("exchange_mismatch", 0) + 1
+            continue
+        if quote:
+            item = {**{key: item.get(key) for key in ("name", "cname", "category")}, **quote}
+        candidate, reason = _dynamic_us_candidate(item, route, quote["observed_at"] if quote else observed_at)
         if candidate:
+            if quote:
+                candidate["source"] = "tencent_us_market"
+                candidate["sources"] = ["sina_us_market", "tencent_us_market"]
+                candidate["reason"] = "新浪美股榜单内证券，按腾讯美元行情及总股本复核"
+                candidate["recall_metrics"].update({
+                    "market_cap_source_field": "qt[45]", "market_cap_currency": "USD",
+                    "total_shares": quote["total_shares"],
+                })
             rows.append(candidate)
         elif reason:
             excluded[reason] = excluded.get(reason, 0) + 1
     return rows, {
-        "discovery_source": "Sina Finance US public market rankings",
+        "discovery_source": "Sina Finance US public market rankings" + (" + Tencent USD quotes" if quotes else ""),
+        "us_quote_batches_requested": (len(codes) + 59) // 60,
+        "us_quote_batches_completed": batches,
+        "us_quote_recovered_symbols": len(quotes),
+        "discovery_scan_scope": "bounded_route_pages",
+        "discovery_full_exchange_scan": False,
+        "discovery_page_scope": {route: sorted(pages) for route, pages in page_signatures.items()},
         "discovery_retrieved_at": observed_at,
         "discovery_source_as_of": None,
         "discovery_reported_total": max(reported_totals) if reported_totals else None,
@@ -1854,12 +1943,10 @@ def _eastmoney_dynamic_candidate(
 
 
 def _fetch_eastmoney_dynamic_rows(
-    market_key: str, *, hk_backup: bool = False, deadline: float | None = None
+    market_key: str, *, use_backup: bool = False, deadline: float | None = None
 ) -> tuple[list[dict], dict]:
     """Scan one Eastmoney endpoint. Never splice ranking pages from different clocks."""
 
-    if hk_backup and market_key != "hk":
-        raise ValueError("only HK has a secondary Eastmoney endpoint")
     if market_key == "hk":
         market_filter = "m:128+t:3,m:128+t:4"
     elif market_key == "us":
@@ -1892,7 +1979,7 @@ def _fetch_eastmoney_dynamic_rows(
         if remaining <= 0:
             raise TimeoutError("bounded discovery deadline exhausted")
         response = market_data_get_with_retry(
-            EASTMONEY_HK_BACKUP_URL if hk_backup else EASTMONEY_DELAYED_URL,
+            EASTMONEY_BACKUP_URL if use_backup else EASTMONEY_DELAYED_URL,
             params={
                 "pn": page,
                 "pz": 100,
@@ -2008,9 +2095,9 @@ def _fetch_eastmoney_dynamic_rows(
         if timestamp:
             source_times.append(timestamp)
         if candidate:
-            if hk_backup:
-                candidate["source"] = "eastmoney_push2_hk_market"
-                candidate["reason"] = "港股备用行情按成交、活跃度、动量、回踩和规模动态召回"
+            if use_backup:
+                candidate["source"] = f"eastmoney_push2_{market_key}_market"
+                candidate["reason"] = f"{market_key.upper()} 备用行情按成交、活跃度、动量、回踩和规模动态召回"
                 if candidate["recall_metrics"].get("listing_date"):
                     candidate["recall_metrics"]["listing_date_source"] = candidate["source"]
             rows.append(candidate)
@@ -2029,8 +2116,8 @@ def _fetch_eastmoney_dynamic_rows(
     )
     return rows, {
         "discovery_source": (
-            "Eastmoney push2 HK common-equity cross-section"
-            if hk_backup else "Eastmoney delayed common-equity cross-section"
+            f"Eastmoney push2 {market_key.upper()} common-equity cross-section"
+            if use_backup else "Eastmoney delayed common-equity cross-section"
         ),
         "discovery_retrieved_at": observed_at,
         "discovery_source_as_of": source_as_of,
@@ -2112,9 +2199,9 @@ def _merge_dynamic_market_rows(rows: list[dict], market_key: str) -> list[dict]:
             current["observed_at"] = candidate.get("observed_at")
             current_metrics = current["recall_metrics"]
         for key, value in (candidate.get("recall_metrics") or {}).items():
-            if market_key == "hk" and key not in {"listing_date", "listing_date_source"}:
+            if key not in {"listing_date", "listing_date_source"}:
                 # A lower-priority provider's cap, clock or turnover must not
-                # be attached to an already selected HK observation.
+                # be attached to an already selected observation.
                 continue
             if current_metrics.get(key) in (None, "", 0) and value not in (None, "", 0):
                 current_metrics[key] = value
@@ -2501,17 +2588,17 @@ def load_dynamic_market_pool(
         coverage = _complete_dynamic_market_coverage(
             selected, coverage, discovery, market_key, as_of=as_of
         )
-        if market_key == "hk":
-            attempts.append({
-                key: coverage.get(key) for key in (
-                    "discovery_source", "discovery_completed_pages", "discovery_requested_pages",
-                    "discovery_pagination_complete", "discovery_source_as_of", "eligible_discovery_size",
-                    "recall_selected_size", "selected_source_fresh_count", "excluded_counts",
-                    "admission_excluded_count", "discovery_budget_exhausted", "discovery_stale_excluded_count",
-                    "hk_quote_batches_requested", "hk_quote_batches_completed", "hk_quote_recovered_symbols",
-                )
-            })
-            coverage["discovery_attempts"] = attempts
+        attempts.append({
+            key: coverage.get(key) for key in (
+                "discovery_source", "discovery_completed_pages", "discovery_requested_pages",
+                "discovery_pagination_complete", "discovery_source_as_of", "eligible_discovery_size",
+                "recall_selected_size", "selected_source_fresh_count", "excluded_counts",
+                "admission_excluded_count", "discovery_budget_exhausted", "discovery_stale_excluded_count",
+                "hk_quote_batches_requested", "hk_quote_batches_completed", "hk_quote_recovered_symbols",
+                "us_quote_batches_requested", "us_quote_batches_completed", "us_quote_recovered_symbols",
+            )
+        })
+        coverage["discovery_attempts"] = attempts
         if not _dynamic_market_discovery_is_live_complete(coverage, market_key):
             return None
         _save_dynamic_market_cache(market_key, selected, coverage)
@@ -2527,14 +2614,17 @@ def load_dynamic_market_pool(
     if result is not None:
         return result
 
-    # Near the open the delayed feed may not yet show enough turnover. Sina
-    # frequently lacks the total-cap evidence required for intraday admission.
+    # Near the open, the delayed feed may lack sufficient turnover or fail
+    # outright. An independent source must pass all the same checks.
     # Attempt a complete second scan using its own f124, f20 and page checks
     # within the original deadline. An incomplete scan cannot certify a pool.
-    if market_key == "hk" and time.monotonic() < deadline:
+    if time.monotonic() < deadline:
         backup_rows, backup_discovery = _fetch_eastmoney_dynamic_rows(
-            "hk", hk_backup=True, deadline=deadline
+            market_key, use_backup=True, deadline=deadline
         )
+        if market_key == "us":
+            _attach_security_directory(backup_rows, directory)
+            backup_discovery["security_directory_status"] = primary_discovery["security_directory_status"]
         result = live_pool(backup_rows, backup_discovery)
         if result is not None:
             return result
@@ -2544,6 +2634,7 @@ def load_dynamic_market_pool(
     )
     if market_key == "us":
         _attach_security_directory(sina_rows, directory)
+        sina_discovery["security_directory_status"] = primary_discovery["security_directory_status"]
     result = live_pool(sina_rows, sina_discovery)
     if result is not None:
         return result
