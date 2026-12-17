@@ -1,36 +1,106 @@
 {
   "authorizes_production": false,
-  "batch_sha256": "cb6f761031b43696a55d470a134900c77cdc5e27e4b153f62ac169364192d633",
-  "evaluated_at": "2026-12-03T09:11:31+00:00",
+  "batch_sha256": "84e497fe47941722337a7f2e40219d9a4482b0f77a6db88e37bce166fa0484e1",
+  "evaluated_at": "2026-12-17T02:45:50+00:00",
   "generated_at": "2026-12-03T17:04:15+08:00",
   "outcomes": [
     {
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 733.09997559,
+      "benchmark_exit_close": 696.15002441,
+      "benchmark_gross_return": -0.05040234,
+      "benchmark_net_return": -0.05190234,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
       "calendar_version": "exchange-calendars-4.13.2",
       "code": "PCG",
+      "corporate_action_adjusted": true,
       "currency": "USD",
+      "entry_open": 14.51000023,
       "entry_session_open_at": "2026-12-03T14:30:00+00:00",
       "entry_trade_date": "2026-12-03",
+      "exit_close": 14.43000031,
       "forecast_end_session_close_at": "2026-12-16T21:00:00+00:00",
       "forecast_end_trade_date": "2026-12-16",
+      "gross_total_return": -0.00551343,
       "is_primary": true,
       "market": "us",
-      "outcome_sha256": "2d6ca790cbce7a24f7a869372c97f8f75f34e733131edf41accaf6ee885845af",
+      "maximum_adverse_excursion": -0.06409375,
+      "net_excess_return": 0.04488891,
+      "net_total_return": -0.00701343,
+      "outcome_sha256": "c6d92b3c6dd5191ca4dbadcb783134f289e644cf9a81f7d9a55999d987cbda27",
       "prediction_id": "rulepred_396537df9b9215c8726d52eb",
       "prediction_sha256": "280275840fcf8c7151180ecb89359ce76dc5b8e72622dab6d5409edd8d857f38",
+      "price_evidence": {
+        "benchmark_entry_open": 733.09997559,
+        "benchmark_exit_close": 696.15002441,
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "entry_date": "2026-12-03",
+        "entry_open": 14.51000023,
+        "evidence_sha256": "693fe377c9ecce9c544535c7cd39c139f02ec5f84ffd276c4af785db508f2815",
+        "exit_close": 14.43000031,
+        "exit_date": "2026-12-16",
+        "schema_version": "rule-price-evidence-v1",
+        "session_lows": [
+          {
+            "date": "2026-12-03",
+            "low": 14.42000008
+          },
+          {
+            "date": "2026-12-04",
+            "low": 14.52999973
+          },
+          {
+            "date": "2026-12-07",
+            "low": 14.23999977
+          },
+          {
+            "date": "2026-12-08",
+            "low": 14.23999977
+          },
+          {
+            "date": "2026-12-09",
+            "low": 14.15999985
+          },
+          {
+            "date": "2026-12-10",
+            "low": 13.97000027
+          },
+          {
+            "date": "2026-12-11",
+            "low": 13.57999992
+          },
+          {
+            "date": "2026-12-14",
+            "low": 13.57999992
+          },
+          {
+            "date": "2026-12-15",
+            "low": 14.43000031
+          },
+          {
+            "date": "2026-12-16",
+            "low": 14.40999985
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "693fe377c9ecce9c544535c7cd39c139f02ec5f84ffd276c4af785db508f2815",
+      "price_source": "yahoo_chart_adjusted_daily",
       "qualification_id": "qual_d1faef3d49692be844c56985",
       "qualification_score": 73.1,
       "qualification_track": "quality_technical",
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "rule_model_id": "ten-day-audited-rule-ensemble-v4",
       "schema_version": "rule-outcome-v1",
+      "settled_at": "2026-12-17T02:45:50+00:00",
       "signal_date": "2026-12-03",
       "snapshot_key": "2026-12-03_2026-12-03_170415.json",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "RULE_QUALIFICATION",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -78,9 +148,9 @@
   "schema_version": "rule-outcome-batch-v1",
   "signal_date": "2026-12-03",
   "snapshot_key": "2026-12-03_2026-12-03_170415.json",
-  "status": "PENDING_MATURITY",
+  "status": "SETTLED",
   "status_counts": {
-    "PENDING_MATURITY": 1
+    "SETTLED": 1
   },
   "track": "RULE_QUALIFICATION"
 }
