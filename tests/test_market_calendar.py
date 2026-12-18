@@ -9,6 +9,39 @@ import exchange_calendars
 
 
 class MarketCalendarTests(unittest.TestCase):
+    def test_december_rollover_preserves_ten_market_sessions(self) -> None:
+        # First production failure after the final 2026 ten-session entry.
+        before = market_calendar.market_trade_window("a_share", "2026-12-18T09:29:59+08:00")
+        self.assertEqual(before["forecast_end_trade_date"], "2026-12-31")
+        self.assertNotIn("calendar_supplement", before)
+        windows = market_calendar.market_trade_windows("2026-12-18T20:17:00+08:00")
+        self.assertEqual(windows["a_share"]["entry_trade_date"], "2026-12-21")
+        self.assertEqual(windows["a_share"]["forecast_end_trade_date"], "2027-01-04")
+        self.assertEqual(windows["a_share"]["forecast_end_session_close_at"], "2027-01-04T07:00:00+00:00")
+        self.assertEqual(windows["a_share"]["calendar_supplement"]["status"], "provisional")
+        self.assertEqual(windows["hk"]["forecast_end_trade_date"], "2027-01-05")
+        self.assertEqual(windows["us"]["forecast_end_trade_date"], "2027-01-04")
+        for market, window in windows.items():
+            sessions = market_calendar.session_dates(
+                market, window["entry_trade_date"], window["forecast_end_trade_date"]
+            )
+            self.assertEqual(len(sessions), 10)
+            if market != "a_share":
+                self.assertNotIn("calendar_supplement", window)
+
+    def test_2027_shanghai_holidays_and_makeup_weekends_are_closed(self) -> None:
+        for day in ("01-01", "01-31", "02-05", "02-12", "02-14", "04-05", "05-05", "05-08",
+                    "06-09", "09-15", "09-26", "10-07", "10-09"):
+            with self.subTest(day=day):
+                self.assertFalse(market_calendar.is_market_session("a_share", "2027-" + day))
+        for start, first_open in (("2026-12-31", "2027-01-04"), ("2027-02-04", "2027-02-15"),
+                                  ("2027-09-30", "2027-10-08")):
+            self.assertEqual(str(market_calendar.next_session("a_share", start, include_current=False)), first_open)
+        self.assertEqual(str(market_calendar.expected_quote_session("a_share", "2027-01-04T09:29:59+08:00")),
+                         "2026-12-31")
+        with self.assertRaises(ValueError):
+            market_calendar.is_market_session("a_share", "2028-01-05")
+
     def test_declared_calendar_version_matches_runtime_dependency(self) -> None:
         self.assertEqual(
             market_calendar.CALENDAR_VERSION,

@@ -2860,6 +2860,8 @@ def validate_snapshot(snapshot: dict) -> list[str]:
         if trade_window.get("horizon_sessions") != 10:
             errors.append(f"markets.{market_key}.trade_window.horizon_sessions must be 10")
         expected_window = expected_windows.get(market_key) or {}
+        if trade_window.get("calendar_supplement") != expected_window.get("calendar_supplement"):
+            errors.append(f"markets.{market_key}.trade_window.calendar_supplement is invalid")
         if trade_window.get("decision_time") != expected_window.get("decision_time"):
             errors.append(f"markets.{market_key}.trade_window.decision_time is invalid")
         if trade_window.get("entry_session_open_at") != expected_window.get("entry_session_open_at"):

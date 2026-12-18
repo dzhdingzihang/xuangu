@@ -4,6 +4,8 @@ import datetime as dt
 from functools import lru_cache
 
 import exchange_calendars as xcals
+from exchange_calendars.exchange_calendar_xshg import XSHGExchangeCalendar
+import pandas as pd
 
 
 EXPECTED_EXCHANGE_CALENDARS_VERSION = "4.13.2"
@@ -18,6 +20,31 @@ MARKET_CALENDAR_IDS = {
     "hk": "XHKG",
     "us": "XNYS",
 }
+
+
+# XSHG in the pinned release ends on 2026-12-31. Extend only the year
+# covered by the State Council notice. Working weekends stay non-sessions.
+# Reconcile with SSE notices before replacing this provisional supplement.
+_XSHG_2027 = {
+    "id": "XSHG-2027-state-council-20261105",
+    "status": "provisional",
+    "source": "https://www.forestry.gov.cn/lyj/1/szxx/20261105/695102.html",
+}
+_XSHG_2027_CLOSURES = (
+    ("01-01", "01-03"), ("02-05", "02-13"), ("04-03", "04-05"),
+    ("05-01", "05-05"), ("06-09", "06-09"), ("09-15", "09-15"), ("10-01", "10-07"),
+)
+
+
+class _ShanghaiThrough2027(XSHGExchangeCalendar):
+    @classmethod
+    def precomputed_holidays(cls):
+        holidays = super().precomputed_holidays()
+        if holidays.max().year >= 2027:
+            return holidays
+        extra = [pd.date_range("2027-" + start, "2027-" + end, freq="B")
+                 for start, end in _XSHG_2027_CLOSURES]
+        return holidays.append(extra)
 
 
 def _as_date(value: dt.date | dt.datetime | str) -> dt.date:
@@ -62,6 +89,8 @@ def market_local_date(market: str, value: dt.datetime | str) -> dt.date:
 
 @lru_cache(maxsize=3)
 def _calendar(market: str):
+    if market == "a_share":
+        return _ShanghaiThrough2027(end="2027-12-31")
     return xcals.get_calendar(calendar_id(market))
 
 
@@ -180,7 +209,7 @@ def market_trade_window(
     entry = calendar.minute_to_session(entry_open, direction="none").date()
     forecast_end = nth_session(market, entry, horizon_sessions, include_current=True)
     forecast_end_close = calendar.session_close(forecast_end.isoformat())
-    return {
+    window = {
         "calendar_id": calendar_id(market),
         "calendar_version": CALENDAR_VERSION,
         "decision_time": anchor.isoformat(),
@@ -190,6 +219,9 @@ def market_trade_window(
         "forecast_end_session_close_at": forecast_end_close.to_pydatetime().isoformat(),
         "horizon_sessions": horizon_sessions,
     }
+    if market == "a_share" and forecast_end.year == 2027 and XSHGExchangeCalendar.bound_max().year < 2027:
+        window["calendar_supplement"] = dict(_XSHG_2027)
+    return window
 
 
 def market_trade_windows(
