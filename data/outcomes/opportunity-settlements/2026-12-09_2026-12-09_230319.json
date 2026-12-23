@@ -1,8 +1,8 @@
 {
   "authorizes_production": false,
-  "batch_sha256": "61731df74aae15562f0cf46dd1475643f013d9eef9685e631722635a9b2a4c4a",
+  "batch_sha256": "2adf447ecc11cc97eab6a06eceeed396b148a653ea5891c634316182f053859d",
   "calibrated": false,
-  "evaluated_at": "2026-12-09T15:16:16+00:00",
+  "evaluated_at": "2026-12-23T11:50:34.465845+00:00",
   "outcomes": [
     {
       "authorizes_production": false,
@@ -442,13 +442,13 @@
       "market_rank": 1,
       "name": "恒生电子",
       "opportunity_score": 74.02,
-      "outcome_sha256": "0658d589360d711a93dd04177d9d916a7ef78e6b754604c7ed1bb6d51433da10",
+      "outcome_sha256": "0ea8536da94f8feae72f33e981ba17051aecabfbc629ef63c905c9df10863ef4",
       "prediction_id": "opppred_b0c318e5d24daa5d5fd35189",
       "prediction_sha256": "a34560275407997a966e4848a16e7d3466dd97c5435f16bdd786d2611a9963e4",
       "publication_time_basis": "FIRST_VERIFIED_PUBLICATION",
       "published_at": "2026-12-09T15:16:16+00:00",
       "rank": 5,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": "COMPLETE_ADJUSTED_WINDOW_MISSING",
       "schema_version": "opportunity-outcome-v1",
       "score_identity": {
         "contract_version": "return-opportunities-v1",
@@ -496,7 +496,7 @@
       "score_version_id": "oppscore_da86bf6dddb4d96e161a0277",
       "snapshot_key": "2026-12-09_2026-12-09_230319.json",
       "source_snapshot_sha256": "0773c1c28b474be4400bd9ca2b688c7e3444a486a82962369e2a2e5a95524bb6",
-      "status": "PENDING_MATURITY",
+      "status": "PENDING_DATA",
       "track": "RETURN_OPPORTUNITY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -830,13 +830,13 @@
       "market_rank": 1,
       "name": "兖煤澳大利亚",
       "opportunity_score": 72.86,
-      "outcome_sha256": "af056cdac743cea7ed58be962480dd426c7734a1cf0716696cc6b819c40d9b49",
+      "outcome_sha256": "5697342134b1ffcadf28643e57775b0a18aa58414773258fa0e34bcbd98f4bff",
       "prediction_id": "opppred_c303f400387e687dcad20e13",
       "prediction_sha256": "dd473892fdcd0a32fc8b33c021fd37eec021f269c4ba528f18f71eda6e84eb0c",
       "publication_time_basis": "FIRST_VERIFIED_PUBLICATION",
       "published_at": "2026-12-09T15:16:16+00:00",
       "rank": 9,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": "COMPLETE_ADJUSTED_WINDOW_MISSING",
       "schema_version": "opportunity-outcome-v1",
       "score_identity": {
         "contract_version": "return-opportunities-v1",
@@ -884,7 +884,7 @@
       "score_version_id": "oppscore_da86bf6dddb4d96e161a0277",
       "snapshot_key": "2026-12-09_2026-12-09_230319.json",
       "source_snapshot_sha256": "0773c1c28b474be4400bd9ca2b688c7e3444a486a82962369e2a2e5a95524bb6",
-      "status": "PENDING_MATURITY",
+      "status": "PENDING_DATA",
       "track": "RETURN_OPPORTUNITY",
       "transaction_cost": 0.003,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -1024,13 +1024,13 @@
       "market_rank": 2,
       "name": "华润啤酒",
       "opportunity_score": 71.69,
-      "outcome_sha256": "13c064881890437320d66e6530339d65bc3e96e7da2edb1af845b4a0ae6645bd",
+      "outcome_sha256": "c3cfe23d26ba2a81f73a4b28cf49b5008782973a9195c4e0e562d4fdeffaf4fd",
       "prediction_id": "opppred_5d750ef9a185742186e772f1",
       "prediction_sha256": "7ac8286233b976d9d7223af6ff0ae8b2fbed976283daa92b4c692a0880a55e6a",
       "publication_time_basis": "FIRST_VERIFIED_PUBLICATION",
       "published_at": "2026-12-09T15:16:16+00:00",
       "rank": 11,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": "COMPLETE_ADJUSTED_WINDOW_MISSING",
       "schema_version": "opportunity-outcome-v1",
       "score_identity": {
         "contract_version": "return-opportunities-v1",
@@ -1078,7 +1078,7 @@
       "score_version_id": "oppscore_da86bf6dddb4d96e161a0277",
       "snapshot_key": "2026-12-09_2026-12-09_230319.json",
       "source_snapshot_sha256": "0773c1c28b474be4400bd9ca2b688c7e3444a486a82962369e2a2e5a95524bb6",
-      "status": "PENDING_MATURITY",
+      "status": "PENDING_DATA",
       "track": "RETURN_OPPORTUNITY",
       "transaction_cost": 0.003,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -2391,9 +2391,10 @@
   "schema_version": "opportunity-outcome-batch-v1",
   "snapshot_key": "2026-12-09_2026-12-09_230319.json",
   "source_snapshot_sha256": "0773c1c28b474be4400bd9ca2b688c7e3444a486a82962369e2a2e5a95524bb6",
-  "status": "PENDING_MATURITY",
+  "status": "PARTIAL",
   "status_counts": {
-    "PENDING_MATURITY": 12
+    "PENDING_DATA": 3,
+    "PENDING_MATURITY": 9
   },
   "track": "RETURN_OPPORTUNITY"
 }
