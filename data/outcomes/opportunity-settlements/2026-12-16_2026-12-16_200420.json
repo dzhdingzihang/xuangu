@@ -1,8 +1,8 @@
 {
   "authorizes_production": false,
-  "batch_sha256": "9a026679185513a80654259a8219a1a341a85f2bc092164bdad01a5561bcb8c3",
+  "batch_sha256": "cbd05583c758ce4563e3bc0f4076a09db2a07dfa2d3fbcc1b5b22911b9ba27af",
   "calibrated": false,
-  "evaluated_at": "2026-12-30T12:17:55.662373+00:00",
+  "evaluated_at": "2026-12-31T03:02:34.467366+00:00",
   "outcomes": [
     {
       "authorizes_production": false,
@@ -669,6 +669,11 @@
     {
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 689.65156751,
+      "benchmark_exit_close": 729.60998535,
+      "benchmark_gross_return": 0.05794001,
+      "benchmark_net_return": 0.05644001,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -676,6 +681,7 @@
       "calibrated": false,
       "candidate_evidence_sha256": "7031fd70a0ed14e6a6f5fab6558245a2085f80a18fa8a4da08170f05298838ef",
       "code": "APP",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_time": "2026-12-16T12:16:35+00:00",
       "entry_assessment": {
@@ -691,26 +697,186 @@
         "return_10d_pct": 5.632,
         "return_5d_pct": 11.025
       },
+      "entry_open": 450.17498779,
       "entry_session_open_at": "2026-12-16T14:30:00+00:00",
       "entry_trade_date": "2026-12-16",
       "evidence_score": 73.69,
+      "exit_close": 495.14001465,
       "feature_cutoff_at": "2026-12-16T12:06:18.560381+00:00",
       "forecast_end_session_close_at": "2026-12-30T21:00:00+00:00",
       "forecast_end_trade_date": "2026-12-30",
       "generated_at": "2026-12-16T12:04:20+00:00",
+      "gross_total_return": 0.09988344,
       "horizon_sessions": 10,
       "information_cutoff_at": "2026-12-16T12:16:35+00:00",
       "market": "us",
       "market_rank": 1,
+      "maximum_adverse_excursion": -0.04243237,
+      "maximum_drawdown": -0.04880627,
       "name": "Applovin Corp-A",
+      "net_excess_return": 0.04194343,
+      "net_total_return": 0.09838344,
       "opportunity_score": 73.69,
-      "outcome_sha256": "5d51aed0bbdfd43a1bc8fd5a1bcd65099c3b495406641855951dec05ea2076f7",
+      "outcome_sha256": "4378e53d5f74f23b3b15262fb0a4df9095cc6a10dda4195346424424c3466fea",
       "prediction_id": "opppred_20c675c211ebb62bc5541b45",
       "prediction_sha256": "6c7ba5c7ab03ec98111524aa42fadef132f6a3f27b796a16913a9345f1811ddc",
+      "price_evidence": {
+        "benchmark_rows": [
+          {
+            "close": 693.88775635,
+            "date": "2026-12-16",
+            "high": 696.34970042,
+            "low": 685.5250066,
+            "open": 689.65156751
+          },
+          {
+            "close": 716.80303955,
+            "date": "2026-12-17",
+            "high": 716.90269025,
+            "low": 702.56941578,
+            "open": 702.61924113
+          },
+          {
+            "close": 727.39001465,
+            "date": "2026-12-18",
+            "high": 728.45001221,
+            "low": 714.69000244,
+            "open": 716.9699707
+          },
+          {
+            "close": 731.47998047,
+            "date": "2026-12-21",
+            "high": 733.45001221,
+            "low": 728.34997559,
+            "open": 731.34002686
+          },
+          {
+            "close": 728.70001221,
+            "date": "2026-12-22",
+            "high": 729.05999756,
+            "low": 724.54998779,
+            "open": 728.90002441
+          },
+          {
+            "close": 734.44000244,
+            "date": "2026-12-23",
+            "high": 734.82000732,
+            "low": 726.94000244,
+            "open": 728.51000977
+          },
+          {
+            "close": 740.22998047,
+            "date": "2026-12-24",
+            "high": 740.4699707,
+            "low": 736.27001953,
+            "open": 736.61999512
+          },
+          {
+            "close": 738.58001709,
+            "date": "2026-12-28",
+            "high": 739.11999512,
+            "low": 734.7800293,
+            "open": 736.54998779
+          },
+          {
+            "close": 736.27001953,
+            "date": "2026-12-29",
+            "high": 738.66998291,
+            "low": 734.54998779,
+            "open": 737.66998291
+          },
+          {
+            "close": 729.60998535,
+            "date": "2026-12-30",
+            "high": 736.97998047,
+            "low": 726.92999268,
+            "open": 736.41998291
+          }
+        ],
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "evidence_sha256": "a26d62469dfd380e312ffee398696958c6a241ff9afb77effe47cb53e7c1bf9b",
+        "schema_version": "opportunity-price-evidence-v1",
+        "stock_rows": [
+          {
+            "close": 448.20999146,
+            "date": "2026-12-16",
+            "high": 463.0,
+            "low": 431.07299805,
+            "open": 450.17498779
+          },
+          {
+            "close": 450.07998657,
+            "date": "2026-12-17",
+            "high": 458.29998779,
+            "low": 434.25799561,
+            "open": 456.54000854
+          },
+          {
+            "close": 491.70999146,
+            "date": "2026-12-18",
+            "high": 496.55999756,
+            "low": 447.16000366,
+            "open": 452.25
+          },
+          {
+            "close": 496.16000366,
+            "date": "2026-12-21",
+            "high": 502.29901123,
+            "low": 490.29000854,
+            "open": 497.80999756
+          },
+          {
+            "close": 497.6000061,
+            "date": "2026-12-22",
+            "high": 503.65899658,
+            "low": 489.79998779,
+            "open": 497.0
+          },
+          {
+            "close": 496.48999023,
+            "date": "2026-12-23",
+            "high": 501.0,
+            "low": 488.76300049,
+            "open": 497.48999023
+          },
+          {
+            "close": 505.6499939,
+            "date": "2026-12-24",
+            "high": 509.67999268,
+            "low": 496.90499878,
+            "open": 501.17498779
+          },
+          {
+            "close": 499.05999756,
+            "date": "2026-12-28",
+            "high": 503.28500366,
+            "low": 492.98001099,
+            "open": 500.33999634
+          },
+          {
+            "close": 493.94000244,
+            "date": "2026-12-29",
+            "high": 497.26000977,
+            "low": 491.5,
+            "open": 494.92999268
+          },
+          {
+            "close": 495.14001465,
+            "date": "2026-12-30",
+            "high": 506.60998535,
+            "low": 491.55999756,
+            "open": 493.8999939
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "a26d62469dfd380e312ffee398696958c6a241ff9afb77effe47cb53e7c1bf9b",
+      "price_source": "yahoo_chart_adjusted_daily",
       "publication_time_basis": "FIRST_VERIFIED_PUBLICATION",
       "published_at": "2026-12-16T12:16:35+00:00",
       "rank": 6,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "opportunity-outcome-v1",
       "score_identity": {
         "contract_version": "return-opportunities-v1",
@@ -756,9 +922,10 @@
       },
       "score_version": "return-opportunity-score-v3",
       "score_version_id": "oppscore_da86bf6dddb4d96e161a0277",
+      "settled_at": "2026-12-31T03:02:34.467366+00:00",
       "snapshot_key": "2026-12-16_2026-12-16_200420.json",
       "source_snapshot_sha256": "8a07c26adf24cacf9f1252b3dde234f965c4be7a1cccb0e1c4b11ee1002c7a24",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "RETURN_OPPORTUNITY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -1498,6 +1665,11 @@
     {
       "authorizes_production": false,
       "benchmark_code": "SPY",
+      "benchmark_entry_open": 689.65156751,
+      "benchmark_exit_close": 729.60998535,
+      "benchmark_gross_return": 0.05794001,
+      "benchmark_net_return": 0.05644001,
+      "benchmark_price_source": "yahoo_chart_adjusted_daily",
       "benchmark_transaction_cost": 0.0015,
       "benchmark_transaction_cost_version": "market-round-trip-cost-v1",
       "calendar_id": "XNYS",
@@ -1505,6 +1677,7 @@
       "calibrated": false,
       "candidate_evidence_sha256": "1f1982b1847c47f220dd011f48cdc0dbddadb90f0739c717235f94547f47660c",
       "code": "FENC",
+      "corporate_action_adjusted": true,
       "currency": "USD",
       "decision_time": "2026-12-16T12:16:35+00:00",
       "entry_assessment": {
@@ -1520,26 +1693,186 @@
         "return_10d_pct": 7.97,
         "return_5d_pct": 4.354
       },
+      "entry_open": 16.68000031,
       "entry_session_open_at": "2026-12-16T14:30:00+00:00",
       "entry_trade_date": "2026-12-16",
       "evidence_score": 72.27,
+      "exit_close": 17.72999954,
       "feature_cutoff_at": "2026-12-16T12:06:18.560381+00:00",
       "forecast_end_session_close_at": "2026-12-30T21:00:00+00:00",
       "forecast_end_trade_date": "2026-12-30",
       "generated_at": "2026-12-16T12:04:20+00:00",
+      "gross_total_return": 0.06294959,
       "horizon_sessions": 10,
       "information_cutoff_at": "2026-12-16T12:16:35+00:00",
       "market": "us",
       "market_rank": 2,
+      "maximum_adverse_excursion": -0.00959232,
+      "maximum_drawdown": -0.06713589,
       "name": "Fennec Pharmaceuticals Inc",
+      "net_excess_return": 0.00500958,
+      "net_total_return": 0.06144959,
       "opportunity_score": 72.27,
-      "outcome_sha256": "20851d086aab766a38cc51c4d1c85ec5af8b904c93fa0e26213e264c0c2cd075",
+      "outcome_sha256": "0f6cf7c7c1d4be5c5e0dff1f4967a7bb138f7a178f847bcbc7c350a3125bd056",
       "prediction_id": "opppred_11c216cc95cb9cf730248f38",
       "prediction_sha256": "a51c375f1f96754bdf9c7328f6549756818af416b61a551c8735faceea2fce9b",
+      "price_evidence": {
+        "benchmark_rows": [
+          {
+            "close": 693.88775635,
+            "date": "2026-12-16",
+            "high": 696.34970042,
+            "low": 685.5250066,
+            "open": 689.65156751
+          },
+          {
+            "close": 716.80303955,
+            "date": "2026-12-17",
+            "high": 716.90269025,
+            "low": 702.56941578,
+            "open": 702.61924113
+          },
+          {
+            "close": 727.39001465,
+            "date": "2026-12-18",
+            "high": 728.45001221,
+            "low": 714.69000244,
+            "open": 716.9699707
+          },
+          {
+            "close": 731.47998047,
+            "date": "2026-12-21",
+            "high": 733.45001221,
+            "low": 728.34997559,
+            "open": 731.34002686
+          },
+          {
+            "close": 728.70001221,
+            "date": "2026-12-22",
+            "high": 729.05999756,
+            "low": 724.54998779,
+            "open": 728.90002441
+          },
+          {
+            "close": 734.44000244,
+            "date": "2026-12-23",
+            "high": 734.82000732,
+            "low": 726.94000244,
+            "open": 728.51000977
+          },
+          {
+            "close": 740.22998047,
+            "date": "2026-12-24",
+            "high": 740.4699707,
+            "low": 736.27001953,
+            "open": 736.61999512
+          },
+          {
+            "close": 738.58001709,
+            "date": "2026-12-28",
+            "high": 739.11999512,
+            "low": 734.7800293,
+            "open": 736.54998779
+          },
+          {
+            "close": 736.27001953,
+            "date": "2026-12-29",
+            "high": 738.66998291,
+            "low": 734.54998779,
+            "open": 737.66998291
+          },
+          {
+            "close": 729.60998535,
+            "date": "2026-12-30",
+            "high": 736.97998047,
+            "low": 726.92999268,
+            "open": 736.41998291
+          }
+        ],
+        "benchmark_source": "yahoo_chart_adjusted_daily",
+        "corporate_action_adjusted": true,
+        "evidence_sha256": "5b1825cc451a7cb23040f0270a221edcb47ff988f4ab782c1d8c4ac1cd362ce7",
+        "schema_version": "opportunity-price-evidence-v1",
+        "stock_rows": [
+          {
+            "close": 17.02000046,
+            "date": "2026-12-16",
+            "high": 17.22999954,
+            "low": 16.52000046,
+            "open": 16.68000031
+          },
+          {
+            "close": 17.71999931,
+            "date": "2026-12-17",
+            "high": 17.80999947,
+            "low": 16.95999908,
+            "open": 17.14999962
+          },
+          {
+            "close": 17.92000008,
+            "date": "2026-12-18",
+            "high": 18.42000008,
+            "low": 17.10000038,
+            "open": 17.15999985
+          },
+          {
+            "close": 18.03000069,
+            "date": "2026-12-21",
+            "high": 18.43000031,
+            "low": 17.5,
+            "open": 17.84499931
+          },
+          {
+            "close": 18.37000084,
+            "date": "2026-12-22",
+            "high": 18.77000046,
+            "low": 17.79999924,
+            "open": 17.95000076
+          },
+          {
+            "close": 18.19000053,
+            "date": "2026-12-23",
+            "high": 18.5,
+            "low": 17.70999908,
+            "open": 18.46999931
+          },
+          {
+            "close": 18.25,
+            "date": "2026-12-24",
+            "high": 18.56999969,
+            "low": 17.85099983,
+            "open": 18.40999985
+          },
+          {
+            "close": 18.15999985,
+            "date": "2026-12-28",
+            "high": 18.45999908,
+            "low": 17.89999962,
+            "open": 18.20000076
+          },
+          {
+            "close": 18.03000069,
+            "date": "2026-12-29",
+            "high": 18.38999939,
+            "low": 17.81999969,
+            "open": 18.07999992
+          },
+          {
+            "close": 17.72999954,
+            "date": "2026-12-30",
+            "high": 18.14999962,
+            "low": 17.22999954,
+            "open": 18.0
+          }
+        ],
+        "stock_source": "yahoo_chart_adjusted_daily"
+      },
+      "price_evidence_sha256": "5b1825cc451a7cb23040f0270a221edcb47ff988f4ab782c1d8c4ac1cd362ce7",
+      "price_source": "yahoo_chart_adjusted_daily",
       "publication_time_basis": "FIRST_VERIFIED_PUBLICATION",
       "published_at": "2026-12-16T12:16:35+00:00",
       "rank": 11,
-      "reason_code": "FORECAST_WINDOW_OPEN",
+      "reason_code": null,
       "schema_version": "opportunity-outcome-v1",
       "score_identity": {
         "contract_version": "return-opportunities-v1",
@@ -1585,9 +1918,10 @@
       },
       "score_version": "return-opportunity-score-v3",
       "score_version_id": "oppscore_da86bf6dddb4d96e161a0277",
+      "settled_at": "2026-12-31T03:02:34.467366+00:00",
       "snapshot_key": "2026-12-16_2026-12-16_200420.json",
       "source_snapshot_sha256": "8a07c26adf24cacf9f1252b3dde234f965c4be7a1cccb0e1c4b11ee1002c7a24",
-      "status": "PENDING_MATURITY",
+      "status": "SETTLED",
       "track": "RETURN_OPPORTUNITY",
       "transaction_cost": 0.0015,
       "transaction_cost_version": "market-round-trip-cost-v1"
@@ -3077,8 +3411,8 @@
   "source_snapshot_sha256": "8a07c26adf24cacf9f1252b3dde234f965c4be7a1cccb0e1c4b11ee1002c7a24",
   "status": "PARTIAL",
   "status_counts": {
-    "PENDING_MATURITY": 8,
-    "SETTLED": 4
+    "PENDING_MATURITY": 6,
+    "SETTLED": 6
   },
   "track": "RETURN_OPPORTUNITY"
 }
